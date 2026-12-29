@@ -24,7 +24,7 @@
     .status-dot.offline{background:var(--warning)}
     .status-text{font-size:.8rem;color:var(--text-muted)}
 
-    #viewVisor{position:absolute;top:60px;bottom:0;left:0;right:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow-y:auto;padding:20px 16px 120px}
+    #viewVisor{position:absolute;top:60px;bottom:0;left:0;right:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow-y:auto;padding:140px 16px 120px}
 
     .temp-display{text-align:center;margin:1rem 0}
     .temp-title{font-size:1.5rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:3px}
@@ -38,31 +38,21 @@
     .ice-badge.show{display:inline-block;animation:pulse 1.6s infinite}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
-    /* ===== Contador de sal fijo bajo navbar ===== */
+    /* ===== Contador de sal (simplificado) ===== */
     #saltCounterFixed{
       position:absolute;top:60px;left:0;right:0;z-index:900;
       background:rgba(27,27,29,.92);backdrop-filter:blur(8px);
-      border-bottom:1px solid #2c2c2e;padding:10px 16px;text-align:center;
+      border-bottom:1px solid #2c2c2e;padding:10px 16px;
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
     }
-    #saltCounterFixed .total{font-size:1.8rem;font-weight:800;line-height:1;color:#fff}
-    #saltCounterFixed .label{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
-    #saltCounterFixed .breakdown{font-size:.68rem;color:#8fd0ff;margin-top:4px;line-height:1.3}
-
-    /* ===== Banners de estado de silo ===== */
-    #siloBanners{
-      position:absolute;top:130px;left:0;right:0;z-index:880;
-      display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none;
-    }
-    .silo-banner{
-      padding:8px 12px;border-radius:8px;font-weight:700;text-align:center;
-      font-size:.9rem;animation:pulse 1.2s infinite;
-    }
-    .silo-banner.cargando{background:rgba(255,235,150,.25);border:1px solid #ffe680;color:#ffe680}
-    .silo-banner.saliendo{background:rgba(200,200,200,.18);border:1px solid #c8c8c8;color:#c8c8c8}
+    #saltCounterFixed .salt-total{font-size:1.6rem;font-weight:800;line-height:1;color:#fff;white-space:nowrap}
+    #saltCounterFixed .salt-total small{font-size:.9rem;color:var(--text-muted);font-weight:600;margin-left:4px}
+    #saltCounterFixed .edit-btn{background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:6px 12px;font-size:.75rem;cursor:pointer;white-space:nowrap}
+    #saltCounterFixed .edit-btn:active{opacity:.6}
 
     /* ===== Nivel de complejidad del tramo ===== */
     #nivelTramo{
-      position:absolute;top:160px;left:0;right:0;z-index:870;
+      position:absolute;top:110px;left:0;right:0;z-index:870;
       padding:8px 16px;display:flex;gap:8px;justify-content:center;
     }
     .nivel-btn{
@@ -76,6 +66,16 @@
     .nivel-btn[data-n="rojo"].active{background:#ff3b30;border-color:#ff3b30;color:#fff}
     .nivel-btn[data-n="negro"].active{background:#000;border-color:#666;color:#fff}
 
+    /* ===== Banners de estado de silo / problema (abajo) ===== */
+    #siloBanners{
+      position:absolute;bottom:100px;left:0;right:0;z-index:880;
+      display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none;
+    }
+    .silo-banner{padding:8px 12px;border-radius:8px;font-weight:700;text-align:center;font-size:.9rem;animation:pulse 1.2s infinite}
+    .silo-banner.cargando{background:rgba(255,235,150,.25);border:1px solid #ffe680;color:#ffe680}
+    .silo-banner.saliendo{background:rgba(200,200,200,.18);border:1px solid #c8c8c8;color:#c8c8c8}
+    .silo-banner.problema{background:rgba(255,59,48,.2);border:1px solid #ff3b30;color:#ff6b60;animation:pulse 1s infinite}
+
     #viewMapa{position:absolute;top:60px;bottom:0;left:0;right:0;transform:translateY(100%);transition:transform .3s;z-index:500;background:#222}
     #viewMapa.active{transform:translateY(0)}
     #map{width:100%;height:100%}
@@ -84,6 +84,12 @@
     .fab:active{transform:scale(.92);background:rgba(60,60,60,.9)}
     .fab-salt{right:100px;background:rgba(52,199,89,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1rem;font-family:system-ui}
     .fab-salt:active{background:rgba(52,199,89,1)}
+    .fab-problema{right:170px;background:rgba(255,59,48,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1.1rem;font-family:system-ui}
+    .fab-problema:active{background:rgba(255,59,48,1)}
+    .fab-problema.activo{background:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.4)}
+    .fab-tramo{right:240px;background:rgba(0,122,255,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:.75rem;font-family:system-ui;width:auto;min-width:56px;padding:0 10px;border-radius:28px}
+    .fab-tramo:active{background:rgba(0,122,255,1)}
+    .fab-tramo.activo{background:#007aff;box-shadow:0 0 0 3px rgba(0,122,255,.4)}
 
     .sidebar{position:absolute;top:0;right:-100%;width:350px;max-width:85vw;height:100%;background:var(--panel-bg);z-index:3000;transition:right .3s ease-in-out;box-shadow:-5px 0 15px rgba(0,0,0,.5);display:flex;flex-direction:column}
     .sidebar.open{right:0}
@@ -126,19 +132,64 @@
 
     /* ===== Lista de cargas para borrar ===== */
     .salt-list{max-height:300px;overflow-y:auto;margin-top:10px}
-    .salt-item{display:flex;justify-content:space-between;align-items:center;
-      background:#2c2c2e;border:1px solid #444;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
+    .salt-item{display:flex;justify-content:space-between;align-items:center;background:#2c2c2e;border:1px solid #444;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
     .salt-item .info{color:#ddd}
     .salt-item .info b{color:#fff}
-    .salt-item .del-btn{background:none;border:1px solid var(--danger);color:var(--danger);
-      border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:.85rem}
+    .salt-item .del-btn{background:none;border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:.85rem}
     .salt-item .del-btn:active{opacity:.6}
+
+    /* ===== Tramo ===== */
+    .tramo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+    .tramo-btn{padding:20px 10px;border-radius:14px;border:2px solid #444;background:#2c2c2e;color:#ddd;font-size:1.1rem;font-weight:700;cursor:pointer;text-align:center;transition:transform .1s,border-color .2s,background .2s}
+    .tramo-btn:active{transform:scale(.97)}
+    .tramo-btn.selected{border-color:var(--primary);background:#0a3d66;color:#fff}
+
+    /* ===== Pantalla PIN ===== */
+    #pinGate{position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+    #pinGate.hidden{display:none}
+    #pinGate .pin-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;text-align:center}
+    #pinGate .pin-sub{font-size:.85rem;color:var(--text-muted);margin-bottom:24px;text-align:center}
+    #pinGate .pin-dots{display:flex;gap:14px;margin-bottom:24px}
+    #pinGate .pin-dot{width:16px;height:16px;border-radius:50%;background:#333;border:2px solid #555;transition:background .15s,border-color .15s}
+    #pinGate .pin-dot.filled{background:var(--primary);border-color:var(--primary)}
+    #pinGate .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:280px}
+    #pinGate .pin-key{padding:18px 0;border-radius:14px;border:2px solid #444;background:#2c2c2e;color:#fff;font-size:1.4rem;font-weight:700;cursor:pointer;text-align:center;user-select:none}
+    #pinGate .pin-key:active{transform:scale(.95);background:#3a3a3c}
+    #pinGate .pin-key.del{color:var(--warning)}
+    #pinGate .pin-error{color:var(--danger);font-size:.85rem;margin-top:16px;height:20px;text-align:center}
 
     .toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(52,199,89,.95);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:5000;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;font-size:.95rem}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
+
+  <!-- Pantalla PIN de acceso -->
+  <div id="pinGate">
+    <div class="pin-title">Vialidad Invernal Pro</div>
+    <div class="pin-sub">Introduce el PIN de acceso</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad" id="pinPad">
+      <div class="pin-key" data-k="1">1</div>
+      <div class="pin-key" data-k="2">2</div>
+      <div class="pin-key" data-k="3">3</div>
+      <div class="pin-key" data-k="4">4</div>
+      <div class="pin-key" data-k="5">5</div>
+      <div class="pin-key" data-k="6">6</div>
+      <div class="pin-key" data-k="7">7</div>
+      <div class="pin-key" data-k="8">8</div>
+      <div class="pin-key" data-k="9">9</div>
+      <div class="pin-key" data-k="c" style="visibility:hidden">C</div>
+      <div class="pin-key" data-k="0">0</div>
+      <div class="pin-key del" data-k="del">⌫</div>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+  </div>
 
   <div class="navbar">
     <div style="display:flex;align-items:center">
@@ -152,13 +203,9 @@
   </div>
 
   <div id="saltCounterFixed">
-    <div class="total" id="saltTotal">0</div>
-    <div class="label">Saleros gastados hoy</div>
-    <div class="breakdown" id="saltBreakdown">—</div>
-    <button id="editSaltBtn" style="margin-top:6px;background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:4px 10px;font-size:.7rem;cursor:pointer">Editar cargas</button>
+    <div class="salt-total"><span id="saltTotal">0.0</span><small>Tn</small></div>
+    <button id="editSaltBtn" class="edit-btn">Editar</button>
   </div>
-
-  <div id="siloBanners"></div>
 
   <div id="nivelTramo">
     <div class="nivel-btn" data-n="amarillo">Amarillo</div>
@@ -167,6 +214,8 @@
     <div class="nivel-btn" data-n="negro">Negro</div>
   </div>
 
+  <div id="siloBanners"></div>
+
   <div id="viewVisor"></div>
 
   <div id="viewMapa">
@@ -174,6 +223,8 @@
   </div>
 
   <button class="fab fab-salt" id="saltBtn">SAL</button>
+  <button class="fab fab-problema" id="problemaBtn">⚠</button>
+  <button class="fab fab-tramo" id="tramoBtn">TRAMO</button>
   <button class="fab" id="toggleViewBtn">M</button>
 
   <div class="overlay" id="overlay"></div>
@@ -219,6 +270,18 @@
       <div class="salt-list" id="saltList"></div>
       <div class="modal-actions">
         <button class="btn btn-primary" id="saltEditCloseBtn" style="background:#444;grid-column:1 / span 2">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal selección de tramo -->
+  <div class="modal" id="tramoModal">
+    <div class="modal-card">
+      <div class="modal-title">Tramo</div>
+      <div class="modal-sub">Selecciona el tramo en el que estás</div>
+      <div class="tramo-grid" id="tramoGrid"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="tramoCloseBtn" style="background:#444;grid-column:1 / span 2">Cerrar</button>
       </div>
     </div>
   </div>
@@ -309,10 +372,13 @@
     const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
+    // ============ PIN DE ACCESO ============
+    const PIN_ACCESO = "2468";     // ← cambia aquí el PIN
+    const PIN_LEN = 4;
+    let pinBuffer = "";
+
     // ============ UMBRALES RIESGO HIELO ============
-    const UMBRALES = {
-      tObjHielo: 0, tAmbHielo: 2, tObjOff: 0.5, tAmbOff: 2.5
-    };
+    const UMBRALES = { tObjHielo:0, tAmbHielo:2, tObjOff:0.5, tAmbOff:2.5 };
 
     // ============ OPCIONES JORNADA ============
     const CAMIONES   = ["C1","C2","C3","C4","C5"];
@@ -322,6 +388,13 @@
       {key:"1/4", label:"1/4"},{key:"1/3", label:"1/3"},{key:"1/2", label:"1/2"},
       {key:"2/3", label:"2/3"},{key:"3/4", label:"3/4"},{key:"1", label:"1 (lleno)"}
     ];
+
+    // Capacidad del salero por camión (Tn) y valor de cada fracción
+    const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
+    const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
+
+    // ============ TRAMOS ============
+    const TRAMOS = ["264-268","268-274","274-278","274-299"];
 
     // ============ GEOCERCA DE SILOS (EDITAR COORDENADAS REALES) ============
     const SILOS_GEO = [
@@ -340,6 +413,9 @@
     const SILO_REFRESCO_MS      = 30000;
     const SILO_CADUCIDAD_MS     = 3*60*1000;
     const SILO_POLL_MS          = 15000;
+
+    const PROBLEMA_REFRESCO_MS  = 30000;
+    const PROBLEMA_CADUCIDAD_MS = 3*60*1000;
 
     // ============ ESTADO ============
     let device, characteristic;
@@ -364,19 +440,20 @@
     let selSilo = null, selFrac = null;
     let selCamion = null, selCamionero = null;
 
-    let nivelTramoActual = null; // "amarillo"|"naranja"|"rojo"|"negro"|null
+    let nivelTramoActual = null;
+    let tramoActual = null;
+
+    let problemaActivo = false;
+    let problemaUltimoRefresco = 0;
+    let problemaRefreshTimer = null;
 
     let siloState = {
-      dentroDe: null,
-      inicioParada: null,
-      refPos: null,
-      cargando: false,
-      ultimoRefresco: 0,
-      saliendoHasta: 0,
-      saliendoSilo: null
+      dentroDe: null, inicioParada: null, refPos: null,
+      cargando: false, ultimoRefresco: 0, saliendoHasta: 0, saliendoSilo: null
     };
 
     let silosRemotos = {};
+    let problemasRemotos = {};
     let pollSilosTimer = null;
 
     // ============ INDEXEDDB ============
@@ -431,6 +508,58 @@
     }
     window.addEventListener("online", actualizarEstadoRed);
     window.addEventListener("offline", actualizarEstadoRed);
+
+    // ============ PIN ============
+    function actualizarPinDots(){
+      document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{
+        d.classList.toggle("filled", i < pinBuffer.length);
+      });
+    }
+    function mostrarErrorPin(msg){
+      document.getElementById("pinError").textContent = msg || "";
+    }
+    function resetPin(){
+      pinBuffer = "";
+      actualizarPinDots();
+      mostrarErrorPin("");
+    }
+    function comprobarPin(){
+      if(pinBuffer === PIN_ACCESO){
+        sessionStorage.setItem("pinOk","1");
+        document.getElementById("pinGate").classList.add("hidden");
+        resetPin();
+        iniciarAplicacion();
+      }else{
+        mostrarErrorPin("PIN incorrecto");
+        pinBuffer = "";
+        actualizarPinDots();
+      }
+    }
+    function iniciarPinGate(){
+      if(sessionStorage.getItem("pinOk") === "1"){
+        document.getElementById("pinGate").classList.add("hidden");
+        iniciarAplicacion();
+        return;
+      }
+      resetPin();
+      document.querySelectorAll("#pinPad .pin-key").forEach(k=>{
+        k.onclick = ()=>{
+          const v = k.dataset.k;
+          if(v === "del"){
+            pinBuffer = pinBuffer.slice(0,-1);
+            actualizarPinDots();
+            mostrarErrorPin("");
+            return;
+          }
+          if(v === "c"){ resetPin(); return; }
+          if(pinBuffer.length >= PIN_LEN) return;
+          pinBuffer += v;
+          actualizarPinDots();
+          mostrarErrorPin("");
+          if(pinBuffer.length === PIN_LEN) setTimeout(comprobarPin, 120);
+        };
+      });
+    }
 
     // ============ JORNADA ============
     function cargarJornada(){
@@ -506,6 +635,14 @@
         nivelTramoActual = null;
         guardarNivelTramo();
         renderNivelTramo();
+        tramoActual = null;
+        guardarTramo();
+        renderTramoBtn();
+        problemaActivo = false;
+        detenerProblemaTimer();
+        const pb = document.getElementById("problemaBtn");
+        if(pb) pb.classList.remove("activo");
+        renderBanners();
         log("Jornada cerrada");
         abrirModalJornada();
       }
@@ -566,7 +703,138 @@
       log(`Nivel tramo encolado: ${reg.nivel}`);
     }
 
-    // ============ CONTADOR DE SAL ============
+    // ============ TRAMO ============
+    function cargarTramo(){
+      try{
+        const raw = localStorage.getItem("tramoActual");
+        tramoActual = raw ? JSON.parse(raw) : null;
+      }catch{ tramoActual = null; }
+      renderTramoBtn();
+    }
+    function guardarTramo(){
+      if(tramoActual) localStorage.setItem("tramoActual", JSON.stringify(tramoActual));
+      else localStorage.removeItem("tramoActual");
+    }
+    function renderTramoBtn(){
+      const btn = document.getElementById("tramoBtn");
+      if(!btn) return;
+      if(tramoActual){
+        btn.textContent = tramoActual;
+        btn.classList.add("activo");
+      }else{
+        btn.textContent = "TRAMO";
+        btn.classList.remove("activo");
+      }
+    }
+    function abrirModalTramo(){
+      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
+      renderTramoGrid();
+      document.getElementById("tramoModal").classList.add("open");
+    }
+    function cerrarModalTramo(){
+      document.getElementById("tramoModal").classList.remove("open");
+    }
+    function renderTramoGrid(){
+      const g = document.getElementById("tramoGrid");
+      if(!g) return;
+      g.innerHTML = "";
+      TRAMOS.forEach(t=>{
+        const b = document.createElement("div");
+        b.className = "tramo-btn" + (tramoActual===t?" selected":"");
+        b.textContent = t;
+        b.onclick = ()=>{
+          tramoActual = (tramoActual === t) ? null : t;
+          guardarTramo();
+          renderTramoBtn();
+          renderTramoGrid();
+          publicarTramo(tramoActual);
+          if(tramoActual) toast(`Tramo: ${tramoActual}`, "#007aff");
+          else toast("Tramo desactivado", "#888");
+        };
+        g.appendChild(b);
+      });
+    }
+    async function publicarTramo(tramo){
+      if(!jornada) return;
+      const reg = {
+        kind:"tramo",
+        time: new Date().toISOString(),
+        tramo: tramo || "ninguno",
+        camion: jornada.camion,
+        camionero: jornada.camionero,
+        lat: lastKnownPos ? lastKnownPos.lat : null,
+        lon: lastKnownPos ? lastKnownPos.lon : null,
+        acc: lastKnownPos ? lastKnownPos.acc : null
+      };
+      try{
+        if(navigator.onLine){
+          const ok = await enviarRegistroInflux(reg);
+          if(ok){ log(`Tramo publicado: ${reg.tramo}`); return; }
+        }
+      }catch{}
+      await guardarRegistro(reg);
+      await actualizarUIPendientes();
+      log(`Tramo encolado: ${reg.tramo}`);
+    }
+
+    // ============ PROBLEMAS ============
+    async function publicarProblema(activo){
+      if(!jornada) return;
+      const reg = {
+        kind:"problema",
+        time: new Date().toISOString(),
+        activo: activo ? 1 : 0,
+        camion: jornada.camion,
+        camionero: jornada.camionero,
+        lat: lastKnownPos ? lastKnownPos.lat : null,
+        lon: lastKnownPos ? lastKnownPos.lon : null,
+        acc: lastKnownPos ? lastKnownPos.acc : null
+      };
+      try{
+        if(navigator.onLine){
+          const ok = await enviarRegistroInflux(reg);
+          if(ok){ log(`Problema ${activo?"activado":"desactivado"}`); return; }
+        }
+      }catch{}
+      await guardarRegistro(reg);
+      await actualizarUIPendientes();
+      log(`Problema ${activo?"activado":"desactivado"} (encolado)`);
+    }
+    function iniciarProblemaTimer(){
+      if(problemaRefreshTimer) clearInterval(problemaRefreshTimer);
+      problemaRefreshTimer = setInterval(()=>{
+        if(problemaActivo){
+          publicarProblema(true);
+          problemaUltimoRefresco = Date.now();
+        }
+      }, PROBLEMA_REFRESCO_MS);
+    }
+    function detenerProblemaTimer(){
+      if(problemaRefreshTimer){ clearInterval(problemaRefreshTimer); problemaRefreshTimer=null; }
+    }
+    function toggleProblema(){
+      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
+      problemaActivo = !problemaActivo;
+      const btn = document.getElementById("problemaBtn");
+      if(btn) btn.classList.toggle("activo", problemaActivo);
+      publicarProblema(problemaActivo);
+      problemaUltimoRefresco = Date.now();
+      if(problemaActivo){
+        iniciarProblemaTimer();
+        toast("Problema marcado", "#ff3b30");
+      }else{
+        detenerProblemaTimer();
+        toast("Problema desmarcado", "#888");
+      }
+      renderBanners();
+    }
+
+    // ============ CONTADOR DE SAL (Tn) ============
+    function toneladasDeCarga(carga){
+      const cap = CAPACIDAD_CAMION[carga.camion] || 0;
+      const frac = FRACCION_VALOR[carga.fraccion] || 0;
+      return cap * frac;
+    }
     async function refrescarContadorSal(){
       if(!jornada){ saltToday = []; renderContadorSal(); return; }
       const todos = await obtenerTodos();
@@ -576,20 +844,12 @@
     }
     function renderContadorSal(){
       const totalEl = document.getElementById("saltTotal");
-      const brkEl   = document.getElementById("saltBreakdown");
       if(!totalEl) return;
-      const total = saltToday.length;
-      const desglose = {};
-      saltToday.forEach(s=>{
-        const key = `${s.silo} ${s.fraccion}`;
-        desglose[key] = (desglose[key]||0)+1;
-      });
-      const partes = Object.entries(desglose).map(([k,v])=>`${k} ×${v}`).join(" · ");
-      totalEl.textContent = total;
-      brkEl.textContent = partes || "—";
+      const totalTn = saltToday.reduce((acc,s)=> acc + toneladasDeCarga(s), 0);
+      totalEl.textContent = totalTn.toFixed(1);
     }
 
-    // ============ EDITAR / BORRAR CARGAS DE SAL ============
+    // ============ EDITAR / BORRAR CARGAS ============
     function abrirModalEditarSal(){
       if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); return; }
       renderSaltList();
@@ -608,8 +868,9 @@
       const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time));
       cont.innerHTML = lista.map(s=>{
         const f = new Date(s.time);
+        const tn = toneladasDeCarga(s).toFixed(1);
         return `<div class="salt-item">
-          <div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo}<br>
+          <div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br>
             <small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div>
           <button class="del-btn" data-id="${s.id}">✕</button>
         </div>`;
@@ -756,7 +1017,7 @@
       }, (err)=>log("Error GPS: "+err.message), {enableHighAccuracy:true, timeout:4000});
     }
 
-    // ============ DETECCIÓN DE SILO (GEOCERCA) ============
+    // ============ GEOCERCA SILOS ============
     function distanciaMetros(lat1,lon1,lat2,lon2){
       const R=6371000, toRad=x=>x*Math.PI/180;
       const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
@@ -771,7 +1032,6 @@
       });
       return {silo:best, dist:bestD};
     }
-
     function iniciarGpsWatch(){
       if(gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
       gpsWatchId = navigator.geolocation.watchPosition((pos)=>{
@@ -781,13 +1041,11 @@
         lastGpsSpeedKmh = speed;
         lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now};
         evaluarGeocerca(gps.latitude, gps.longitude, speed, now);
-      }, (err)=>{
-      }, {enableHighAccuracy:true, maximumAge:2000, timeout:10000});
+      }, (err)=>{}, {enableHighAccuracy:true, maximumAge:2000, timeout:10000});
     }
     function detenerGpsWatch(){
       if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; }
     }
-
     function evaluarGeocerca(lat, lon, speedKmh, now){
       if(!jornada) return;
       const {silo, dist} = siloMasCercano(lat, lon);
@@ -853,7 +1111,6 @@
         }
       }
     }
-
     async function publicarEstadoSilo(estado, silo, lat, lon){
       if(!jornada) return;
       const reg = {
@@ -868,10 +1125,7 @@
       try{
         if(navigator.onLine){
           const ok = await enviarRegistroInflux(reg);
-          if(ok){
-            log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`);
-            return;
-          }
+          if(ok){ log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`); return; }
         }
       }catch{}
       await guardarRegistro(reg);
@@ -895,9 +1149,9 @@
         fields.push(`estado="${reg.estado}"`);
         if(reg.silo) fields.push(`silo="${reg.silo}"`);
       }
-      if(reg.kind==="nivel_tramo"){
-        fields.push(`nivel="${reg.nivel}"`);
-      }
+      if(reg.kind==="nivel_tramo"){ fields.push(`nivel="${reg.nivel}"`); }
+      if(reg.kind==="tramo"){ fields.push(`tramo="${reg.tramo}"`); }
+      if(reg.kind==="problema"){ fields.push(`problemaActivo=${reg.activo}`); }
       if(reg.kind==="carga_sal_anulada"){
         fields.push(`cargaSalAnulada=1`);
         if(reg.silo) fields.push(`silo="${reg.silo}"`);
@@ -915,6 +1169,7 @@
       if(reg.kind==="carga_sal" && reg.silo) tags.push(`silo=${reg.silo.replace(/ /g,"_")}`);
       if(reg.kind==="silo_estado" && reg.silo) tags.push(`silo=${reg.silo.replace(/ /g,"_")}`);
       if(reg.kind==="nivel_tramo" && reg.nivel) tags.push(`nivel=${reg.nivel}`);
+      if(reg.kind==="tramo" && reg.tramo) tags.push(`tramo=${reg.tramo.replace(/-/g,"_")}`);
       if(reg.kind==="carga_sal_anulada" && reg.silo) tags.push(`silo=${reg.silo.replace(/ /g,"_")}`);
 
       const timestampNs = new Date(reg.time).getTime()*1e6;
@@ -927,7 +1182,7 @@
       return res.ok;
     }
 
-    // ============ POLLING DE ESTADOS DE OTROS CAMIONES ============
+    // ============ POLLING ESTADOS ============
     function iniciarPollSilos(){
       if(pollSilosTimer) clearInterval(pollSilosTimer);
       consultarSilosRemotos();
@@ -936,15 +1191,14 @@
     function detenerPollSilos(){
       if(pollSilosTimer){ clearInterval(pollSilosTimer); pollSilosTimer=null; }
     }
-
     async function consultarSilosRemotos(){
       if(!navigator.onLine) return;
       try{
         const flux = `from(bucket:"${INFLUX_BUCKET}")
           |> range(start: -10m)
-          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="silo_estado")
-          |> filter(fn:(r)=> r._field=="estado")
-          |> group(columns:["camion"])
+          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema"))
+          |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo")
+          |> group(columns:["camion","kind"])
           |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
@@ -959,36 +1213,42 @@
         const csv = await res.text();
         parsearSilosCsv(csv);
         renderBanners();
-      }catch(err){
-      }
+      }catch(err){}
     }
-
     function parsearSilosCsv(csv){
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
       if(lines.length < 2) return;
       const header = lines[0].split(",");
       const idx = {
         camion: header.indexOf("camion"),
-        estado: header.indexOf("_value"),
-        silo: header.indexOf("silo"),
-        time: header.indexOf("_time"),
-        field: header.indexOf("_field")
+        kind:   header.indexOf("kind"),
+        valor:  header.indexOf("_value"),
+        silo:   header.indexOf("silo"),
+        time:   header.indexOf("_time")
       };
-      if(idx.estado<0 || idx.camion<0) return;
+      if(idx.valor<0 || idx.camion<0 || idx.kind<0) return;
 
-      const nuevos = {};
+      const silosNuevos = {};
+      const problemasNuevos = {};
       for(let i=1;i<lines.length;i++){
         const cols = lines[i].split(",");
-        if(cols.length <= Math.max(idx.camion, idx.estado)) continue;
+        if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue;
         const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
-        const estado = cols[idx.estado]?.replace(/^"|"$/g,"") || "";
-        const silo = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
+        const kind   = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
+        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
+        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
         const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        if(!camion || !estado) continue;
+        if(!camion) continue;
         const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        nuevos[camion] = {estado, silo, ts};
+
+        if(kind === "silo_estado"){
+          silosNuevos[camion] = {estado: valor, silo, ts};
+        }else if(kind === "problema"){
+          problemasNuevos[camion] = {activo: valor === "1" || valor === "true", ts};
+        }
       }
-      silosRemotos = nuevos;
+      silosRemotos = silosNuevos;
+      problemasRemotos = problemasNuevos;
     }
 
     // ============ BANNERS ============
@@ -998,15 +1258,20 @@
       const ahora = Date.now();
       const items = [];
 
+      Object.entries(problemasRemotos).forEach(([camion, info])=>{
+        if(ahora - info.ts > PROBLEMA_CADUCIDAD_MS) return;
+        if(info.activo) items.push({camion, estado:"problema"});
+      });
+      if(jornada && problemaActivo){
+        const existe = items.find(i=> i.camion===jornada.camion && i.estado==="problema");
+        if(!existe) items.push({camion:jornada.camion, estado:"problema"});
+      }
+
       Object.entries(silosRemotos).forEach(([camion, info])=>{
         if(ahora - info.ts > SILO_CADUCIDAD_MS) return;
-        if(info.estado === "cargando"){
-          items.push({camion, estado:"cargando", silo:info.silo});
-        }else if(info.estado === "saliendo"){
-          items.push({camion, estado:"saliendo", silo:info.silo});
-        }
+        if(info.estado === "cargando") items.push({camion, estado:"cargando", silo:info.silo});
+        else if(info.estado === "saliendo") items.push({camion, estado:"saliendo", silo:info.silo});
       });
-
       if(jornada && siloState.cargando && siloState.dentroDe){
         const existe = items.find(i=> i.camion===jornada.camion && i.estado==="cargando");
         if(!existe) items.push({camion:jornada.camion, estado:"cargando", silo:siloState.dentroDe});
@@ -1016,12 +1281,14 @@
         if(!existe) items.push({camion:jornada.camion, estado:"saliendo", silo:siloState.saliendoSilo});
       }
 
-      items.sort((a,b)=> (a.estado==="cargando"?0:1) - (b.estado==="cargando"?0:1));
+      const orden = {problema:0, cargando:1, saliendo:2};
+      items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
 
       cont.innerHTML = items.map(it=>{
-        const texto = it.estado==="cargando"
-          ? `${it.camion} cargando en ${it.silo||"silo"}`
-          : `${it.camion} saliendo de ${it.silo||"silo"}`;
+        let texto = "";
+        if(it.estado === "problema") texto = `${it.camion} tiene problemas`;
+        else if(it.estado === "cargando") texto = `${it.camion} cargando en ${it.silo||"silo"}`;
+        else texto = `${it.camion} saliendo de ${it.silo||"silo"}`;
         return `<div class="silo-banner ${it.estado}">${texto}</div>`;
       }).join("");
     }
@@ -1034,7 +1301,6 @@
       }).addTo(map);
       mapLayersGroup = L.layerGroup().addTo(map);
     }
-
     function actualizarMapaVisual(){
       if(!map || !mapLayersGroup) return;
       const limiteMs = Date.now() - (mapWindowMinutes*60*1000);
@@ -1074,7 +1340,6 @@
         if(registros.length===0){ log("No hay registros pendientes","info"); sincronizando=false; return; }
         log(`Sincronizando ${registros.length} registros...`,"info");
         let exitos=0, fallos=0;
-
         for(const reg of registros){
           try{
             const ok = await enviarRegistroInflux(reg);
@@ -1087,7 +1352,6 @@
       }catch(err){ log("Error sync: "+err.message,"err"); }
       finally{ sincronizando=false; }
     }
-
     document.getElementById("syncNowBtn").addEventListener("click", ()=>{
       if(!navigator.onLine){ alert("No hay conexión a internet"); return; }
       intentarSincronizar();
@@ -1200,7 +1464,9 @@
       const sum = document.getElementById("saltSummary");
       const btn = document.getElementById("saltConfirmBtn");
       if(selSilo && selFrac){
-        sum.innerHTML = `Cargar <b>${selFrac==="1"?"1 (lleno)":selFrac}</b> en <b>${selSilo}</b><br><small>${jornada.camion} · ${jornada.camionero}</small>`;
+        const cap = CAPACIDAD_CAMION[jornada.camion] || 0;
+        const tn = (cap * (FRACCION_VALOR[selFrac]||0)).toFixed(1);
+        sum.innerHTML = `Cargar <b>${selFrac==="1"?"1 (lleno)":selFrac}</b> en <b>${selSilo}</b> · ${tn} Tn<br><small>${jornada.camion} · ${jornada.camionero}</small>`;
         btn.disabled = false;
       }else{
         sum.textContent = "Selecciona silo y fracción";
@@ -1233,7 +1499,10 @@
     async function finalizarCargaSal(registro){
       await guardarRegistro(registro);
       await actualizarUIPendientes();
-      saltToday.push(registro);
+      // Recargar saltToday desde DB para obtener el id asignado
+      const todos = await obtenerTodos();
+      const inicio = new Date(jornada.inicioISO).getTime();
+      saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio);
       renderContadorSal();
       cerrarModalSal();
       toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`);
@@ -1252,7 +1521,7 @@
       toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
     }
 
-    // ============ EXPORTAR CSV / GEOJSON ============
+    // ============ EXPORTAR ============
     async function obtenerDatosParaExportar(){
       const registros = await obtenerTodos();
       const startVal = document.getElementById('startDate').value;
@@ -1264,14 +1533,13 @@
         return t>=start && t<=end;
       }).sort((a,b)=> new Date(a.time)-new Date(b.time));
     }
-
     document.getElementById('downloadCsvBtn').addEventListener('click', async ()=>{
       const datos = await obtenerDatosParaExportar();
       if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
-      let csv = "timestamp,fecha,hora,kind,tempSuperficieIR,tempAmbienteIR,riesgoHielo,silo,fraccion,estado,nivel,camion,camionero,lat,lon,gpsAccuracy,station\n";
+      let csv = "timestamp,fecha,hora,kind,tempSuperficieIR,tempAmbienteIR,riesgoHielo,silo,fraccion,estado,nivel,tramo,problemaActivo,camion,camionero,lat,lon,gpsAccuracy,station\n";
       datos.forEach(d=>{
         const f = new Date(d.time);
-        csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`;
+        csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.tramo??""},${d.activo??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`;
       });
       const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
       const url = URL.createObjectURL(blob);
@@ -1279,7 +1547,6 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       log(`CSV exportado: ${datos.length} registros`);
     });
-
     document.getElementById('downloadGeoJsonBtn').addEventListener('click', async ()=>{
       const datos = await obtenerDatosParaExportar();
       if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
@@ -1293,7 +1560,7 @@
             "temp_superficie": d.tObj??null, "temp_ambiente": d.tAmb??null,
             "riesgo_hielo": d.riesgoHielo??null,
             "silo": d.silo??null, "fraccion": d.fraccion??null, "estado": d.estado??null,
-            "nivel": d.nivel??null,
+            "nivel": d.nivel??null, "tramo": d.tramo??null, "problema_activo": d.activo??null,
             "camion": d.camion??null, "camionero": d.camionero??null,
             "precision_gps": d.acc??null
           }
@@ -1333,13 +1600,15 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    window.onload = async ()=>{
+    // ============ ARRANQUE ============
+    async function iniciarAplicacion(){
       await initDB();
       initMapa();
       actualizarEstadoRed();
       actualizarUIPendientes();
       cargarJornada();
       cargarNivelTramo();
+      cargarTramo();
 
       const todos = await obtenerTodos();
       mapHistory = todos.filter(d=> !d.kind || d.kind==="temperatura");
@@ -1352,12 +1621,31 @@
 
       document.getElementById("editSaltBtn").onclick = abrirModalEditarSal;
       document.getElementById("saltEditCloseBtn").onclick = cerrarModalEditarSal;
+      document.getElementById("saltEditModal").addEventListener("click",(e)=>{
+        if(e.target.id === "saltEditModal") cerrarModalEditarSal();
+      });
+      document.getElementById("saltModal").addEventListener("click",(e)=>{
+        if(e.target.id === "saltModal") cerrarModalSal();
+      });
+      document.getElementById("jornadaModal").addEventListener("click",(e)=>{
+        if(e.target.id === "jornadaModal") cerrarModalJornada();
+      });
+
+      document.getElementById("problemaBtn").onclick = toggleProblema;
+      document.getElementById("tramoBtn").onclick = abrirModalTramo;
+      document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
+      document.getElementById("tramoModal").addEventListener("click",(e)=>{
+        if(e.target.id === "tramoModal") cerrarModalTramo();
+      });
 
       if(!jornada) abrirModalJornada();
 
       iniciarPollSilos();
-
       if(navigator.onLine) intentarSincronizar();
+    }
+
+    window.onload = ()=>{
+      iniciarPinGate();
     };
   </script>
 </body>
