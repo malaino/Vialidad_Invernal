@@ -132,11 +132,20 @@
     #pinGate .pin-key.del{color:var(--warning)}
     #pinGate .pin-error{color:var(--danger);font-size:.85rem;margin-top:16px;height:20px;text-align:center}
 
-    #msgBanner{position:fixed;top:0;left:0;right:0;z-index:9500;background:rgba(0,122,255,.95);color:#fff;padding:14px 18px;display:none;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:1rem;cursor:pointer;animation:pulse 1s infinite;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+    /* Aviso prioritario: texto grande y confirmación inequívoca. */
+    #msgBanner{position:fixed;top:72px;left:12px;right:12px;z-index:9500;
+      background:#073b79;color:#fff;padding:24px 20px;display:none;
+      flex-direction:column;align-items:stretch;gap:16px;
+      border:3px solid #8fd0ff;border-radius:18px;
+      box-shadow:0 8px 32px rgba(0,0,0,.85);cursor:pointer;
+      max-height:calc(100dvh - 100px);overflow-y:auto}
     #msgBanner.show{display:flex}
-    #msgBanner .msg-txt{flex:1}
-    #msgBanner .msg-tap{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;font-size:.8rem;font-weight:700;white-space:nowrap}
-
+    #msgBanner .msg-heading{font-size:1.1rem;letter-spacing:.08em;font-weight:900;color:#d9efff;text-align:center}
+    #msgBanner .msg-txt{font-size:clamp(1.5rem,5vw,2.4rem);line-height:1.3;
+      font-weight:800;text-align:center;overflow-wrap:anywhere;white-space:pre-wrap}
+    #msgBanner .msg-tap{background:#fff;color:#073b79;border:0;border-radius:12px;
+      padding:17px 14px;font-size:1.2rem;font-weight:900;text-align:center}
+    #msgBanner:focus-visible{outline:4px solid #ffcc00;outline-offset:3px}
     .toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(52,199,89,.95);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:5000;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;font-size:.95rem}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
@@ -145,7 +154,7 @@
 
   <div id="msgBanner">
     <div class="msg-txt" id="msgBannerTxt"></div>
-    <div class="msg-tap">Pulsa para confirmar</div>
+    <div class="msg-tap">✓ HE RECIBIDO EL MENSAJE</div>
   </div>
 
   <div id="pinGate">
@@ -433,10 +442,17 @@
     function abrirModalJornada(){ selCamion = null; selCamionero = null; renderModalJornada(); document.getElementById("jornadaModal").classList.add("open"); }
     function cerrarModalJornada(){ document.getElementById("jornadaModal").classList.remove("open"); }
     function renderModalJornada(){ const cg = document.getElementById("camionGrid"); cg.innerHTML = ""; CAMIONES.forEach(c=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamion===c?" selected":""); b.textContent = c; b.onclick = ()=>{ selCamion = c; renderModalJornada(); }; cg.appendChild(b); }); const ng = document.getElementById("camioneroGrid"); ng.innerHTML = ""; CAMIONEROS.forEach(n=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamionero===n?" selected":""); b.textContent = n; b.onclick = ()=>{ selCamionero = n; renderModalJornada(); }; ng.appendChild(b); }); document.getElementById("jornadaStartBtn").disabled = !(selCamion && selCamionero); }
-    document.getElementById("jornadaStartBtn").onclick = ()=>{ if(!selCamion || !selCamionero) return; jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() }; guardarJornada(); cerrarModalJornada(); toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`); log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`); refrescarContadorSal(); iniciarPollMensajes(); iniciarTodo(); };
+    document.getElementById("jornadaStartBtn").onclick = ()=>{ if(!selCamion || !selCamionero) return; jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() }; guardarJornada(); publicarJornada(true,jornada.camion,jornada.camionero); cerrarModalJornada(); toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`); log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`); refrescarContadorSal(); iniciarPollMensajes(); iniciarTodo(); };
     document.getElementById("jornadaCancelBtn").onclick = ()=>{ cerrarModalJornada(); if(!jornada) setTimeout(()=>{ if(!jornada) abrirModalJornada(); }, 600); };
-    document.getElementById("closeJornadaBtn").onclick = ()=>{ if(!jornada){ alert("No hay jornada activa"); return; } if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){ jornada = null; guardarJornada(); saltToday = []; renderContadorSal(); nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo(); tramoActual = null; guardarTramo(); renderTramoBtn(); problemaActivo = false; detenerProblemaTimer(); const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo"); renderBanners(); log("Jornada cerrada"); abrirModalJornada(); } };
+    document.getElementById("closeJornadaBtn").onclick = ()=>{ if(!jornada){ alert("No hay jornada activa"); return; } if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){ const anterior=jornada; detenerTodo(); publicarJornada(false,anterior.camion,anterior.camionero); jornada = null; guardarJornada(); saltToday = []; renderContadorSal(); nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo(); tramoActual = null; guardarTramo(); renderTramoBtn(); problemaActivo = false; detenerProblemaTimer(); const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo"); renderBanners(); log("Jornada cerrada"); abrirModalJornada(); } };
 
+    async function publicarJornada(activa, camion, camionero){
+      const reg={kind:'jornada_estado',time:new Date().toISOString(),activo:activa?1:0,
+        camion,camionero,lat:null,lon:null,acc:null};
+      try{if(navigator.onLine && await enviarRegistroInflux(reg))return;}
+      catch(e){log('Jornada pendiente: '+e.message);}
+      await guardarRegistro(reg);await actualizarUIPendientes();
+    }
     function cargarNivelTramo(){ try{ const raw = localStorage.getItem("nivelTramo"); nivelTramoActual = raw ? JSON.parse(raw) : null; }catch{ nivelTramoActual = null; } renderNivelTramo(); }
     function guardarNivelTramo(){ if(nivelTramoActual) localStorage.setItem("nivelTramo", JSON.stringify(nivelTramoActual)); else localStorage.removeItem("nivelTramo"); }
     function renderNivelTramo(){ document.querySelectorAll(".nivel-btn").forEach(b=>{ b.classList.toggle("active", b.dataset.n === nivelTramoActual); }); }
@@ -505,7 +521,8 @@
       if(reg.kind==="nivel_tramo"){ fields.push(`nivel="${reg.nivel}"`); }
       if(reg.kind==="tramo"){ fields.push(`tramo="${reg.tramo}"`); }
       if(reg.kind==="problema"){ fields.push(`problemaActivo=${reg.activo}`); }
-      if(reg.kind==="mensaje_ack"){ fields.push(`msgId=${reg.msgId}`); fields.push(`ack=1`); }
+      if(reg.kind==="jornada_estado"){ fields.push(`jornadaActiva=${reg.activo}`); }
+        if(reg.kind==="mensaje_ack"){ fields.push(`msgId=${reg.msgId}`); fields.push(`ack=1`); }
       if(reg.kind==="carga_sal_anulada"){ fields.push(`cargaSalAnulada=1`); if(reg.silo) fields.push(`silo="${reg.silo}"`); if(reg.fraccion) fields.push(`fraccion="${reg.fraccion}"`); if(reg.timeOriginal) fields.push(`timeOriginal="${reg.timeOriginal}"`); }
       if(reg.lat!==null && reg.lat!==undefined) fields.push(`lat=${reg.lat}`);
       if(reg.lon!==null && reg.lon!==undefined) fields.push(`lon=${reg.lon}`);
@@ -649,6 +666,9 @@
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
       document.getElementById("msgBanner").onclick = confirmarMensaje;
+        document.getElementById("msgBanner").addEventListener("keydown", e=>{
+          if(e.key==="Enter" || e.key===" "){e.preventDefault();confirmarMensaje();}
+        });
       document.getElementById("startBtn").disabled = false;
       setBtUI(false, "Buscar sensor", false);
       if(navigator.geolocation){ navigator.geolocation.getCurrentPosition((pos)=>{ log("GPS inicial OK"); }, (err)=>{ log("GPS inicial: " + err.message); }, {enableHighAccuracy:true, timeout:10000, maximumAge:5000}); }

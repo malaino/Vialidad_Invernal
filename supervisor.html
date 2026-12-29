@@ -25,6 +25,8 @@
     #mainView{position:absolute;top:60px;bottom:0;left:0;right:0;overflow-y:auto;padding:16px 16px 130px;z-index:5}
 
     .camion-card{background:#1c1c1e;border:1px solid #333;border-left:6px solid #888;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+    .camion-card.inactivo{background:#252525;border-color:#555;border-left-color:#666!important;opacity:.76}
+    .camion-card.inactivo .cc-camion{color:#bbb}
     .camion-card .cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
     .camion-card .cc-camion{font-size:1.2rem;font-weight:800;color:#fff}
     .camion-card .cc-camion small{font-size:.75rem;color:var(--text-muted);font-weight:600;margin-left:6px}
@@ -301,6 +303,7 @@
       consultando=true;
       logDebug("Consultando...");
       try{
+      await consultarJornadas();
       await consultarSilosYProblemas();
       await consultarNivelTramo();
       await consultarTramo();
@@ -313,6 +316,20 @@
       }finally{consultando=false;}
     }
 
+    async function consultarJornadas(){
+      try{
+        const flux=`from(bucket:"${INFLUX_BUCKET}") |> range(start: -30d) |> filter(fn:(r)=>r._measurement=="${MEASUREMENT}" and r.kind=="jornada_estado" and r._field=="jornadaActiva") |> group(columns:["camion"]) |> last()`;
+        const res=await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{method:'POST',headers:{Authorization:`Token ${INFLUX_TOKEN}`,'Content-Type':'application/vnd.flux',Accept:'application/csv'},body:flux});
+        logDebug(`jornadas → ${res.status}`);
+        if(!res.ok)return;
+        for(const r of influxRows(await res.text())){
+          if(!supData[r.camion])continue;
+          const ts=Date.parse(r._time)||0,d=supData[r.camion];
+          if(ts>=(d.jornadaTs||0)){d.jornadaActiva=r._value==='1'||r._value==='true';d.jornadaTs=ts;
+            if(d.jornadaActiva && r.camionero)d.camionero=r.camionero;}
+        }
+      }catch(e){logDebug(`jornadas: ${e.message}`);}
+    }
     // silo_estado + problema: la query que ya funciona en los camiones
     async function consultarSilosYProblemas(){
       if(!navigator.onLine) return;
@@ -550,18 +567,30 @@
       const cont = document.getElementById("mainView");
       const ahora = Date.now();
       const entradas = Object.values(supData).filter(d=> d.camion);
-      entradas.sort((a,b)=> a.camion.localeCompare(b.camion));
+      // Orden por PK inicial del tramo; los camiones sin tramo van al final.
+        const pkInicial = d => {
+          const m = String(d.tramo || '').match(/^(\d+)/);
+          return m ? Number(m[1]) : Infinity;
+        };
+        entradas.sort((a,b)=> pkInicial(a)-pkInicial(b) ||
+          String(a.tramo||'').localeCompare(String(b.tramo||''),'es',{numeric:true}) ||
+          a.camion.localeCompare(b.camion,'es',{numeric:true}));
 
       if(entradas.length === 0){
         cont.innerHTML = `<div class="vacio">Sin datos de camiones.<br><br>Pulsa la consola (C) para ver el estado de las queries.</div>`;
       }else{
         cont.innerHTML = entradas.map(d=>{
+          if(d.jornadaActiva===false){
+            return `<div class="camion-card inactivo"><div class="cc-head"><span class="cc-camion">${d.camion}</span><span class="cc-nivel"></span></div>
+              <div class="cc-estado saliendo">JORNADA CERRADA · INACTIVO</div>
+              <button class="cc-msg-btn" data-camion="${d.camion}">✎ Enviar mensaje a ${d.camion}</button></div>`;
+          }
           const nivel = d.nivel || "ninguno";
           const nivelColor = NIVEL_COLOR[nivel] || "#888";
           let estado = "normal", estadoTxt = "Normal";
-          if(d.problema && ahora-(d.problemaTs||0)<180000){ estado = "problema"; estadoTxt = "⚠ Avería"; }
-          else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
-          else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
+          if(d.jornadaActiva!==false && d.problema && ahora-(d.problemaTs||0)<180000){ estado = "problema"; estadoTxt = "⚠ Avería"; }
+          else if(d.jornadaActiva!==false && ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
+          else if(d.jornadaActiva!==false && ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
 
           const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
           const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
@@ -574,7 +603,7 @@
           if(msgs.length > 0){
             const ult = msgs[msgs.length-1];
             if(ult.ack){
-              bloqueMsg = `<div class="cc-msg-activo ack"><span class="msg-flechita">👍</span> "${(ult.texto||"").slice(0,60)}"</div>`;
+              bloqueMsg = `<div class="cc-msg-activo ack"><span class="msg-flechita">✅ LEÍDO POR EL CAMIONERO</span> "${(ult.texto||"").slice(0,60)}"</div>`;
             }else{
               bloqueMsg = `<div class="cc-msg-activo">📨 "${(ult.texto||"").slice(0,60)}" · pendiente</div>`;
             }
@@ -602,9 +631,9 @@
       const banners = document.getElementById("siloBanners");
       const items = [];
       entradas.forEach(d=>{
-        if(d.problema && ahora-(d.problemaTs||0)<180000) items.push({camion:d.camion, estado:"problema"});
-        if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando") items.push({camion:d.camion, estado:"cargando", silo:d.siloEstadoSilo});
-        else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo") items.push({camion:d.camion, estado:"saliendo", silo:d.siloEstadoSilo});
+        if(d.jornadaActiva!==false && d.problema && ahora-(d.problemaTs||0)<180000) items.push({camion:d.camion, estado:"problema"});
+        if(d.jornadaActiva!==false && ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando") items.push({camion:d.camion, estado:"cargando", silo:d.siloEstadoSilo});
+        else if(d.jornadaActiva!==false && ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo") items.push({camion:d.camion, estado:"saliendo", silo:d.siloEstadoSilo});
       });
       const orden = {problema:0, cargando:1, saliendo:2};
       items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
