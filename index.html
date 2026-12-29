@@ -320,7 +320,6 @@
   </div>
 
   <script>
-    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
@@ -388,491 +387,81 @@
     let mensajesPendientes = [];
     let msgMostradoId = null;
 
-    // ============ INDEXEDDB ============
-    function initDB(){
-      return new Promise((resolve,reject)=>{
-        const req = indexedDB.open(DB_NAME,1);
-        req.onupgradeneeded = (e)=>{
-          const d = e.target.result;
-          if(!d.objectStoreNames.contains(STORE_NAME)){ d.createObjectStore(STORE_NAME,{keyPath:"id",autoIncrement:true}); }
-        };
-        req.onsuccess = (e)=>{ db = e.target.result; resolve(); };
-        req.onerror = (e)=> reject(e.target.error);
-      });
-    }
-    function guardarRegistro(reg){
-      return new Promise((res,rej)=>{
-        const tx = db.transaction(STORE_NAME,"readwrite");
-        const r = tx.objectStore(STORE_NAME).add(reg);
-        r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);
-      });
-    }
-    function obtenerTodos(){
-      return new Promise((res,rej)=>{
-        const r = db.transaction(STORE_NAME,"readonly").objectStore(STORE_NAME).getAll();
-        r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
-      });
-    }
-    function borrarRegistro(id){
-      return new Promise((res,rej)=>{
-        const r = db.transaction(STORE_NAME,"readwrite").objectStore(STORE_NAME).delete(id);
-        r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);
-      });
-    }
-    function borrarTodos(){
-      return new Promise((res,rej)=>{
-        const r = db.transaction(STORE_NAME,"readwrite").objectStore(STORE_NAME).clear();
-        r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);
-      });
-    }
-    async function actualizarUIPendientes(){
-      const todos = await obtenerTodos();
-      document.getElementById("pendingCount").textContent = todos.length;
-      document.getElementById("pendingAlert").classList.toggle("show", todos.length>0);
-    }
-    function actualizarEstadoRed(){
-      const isOnline = navigator.onLine;
-      document.getElementById("netDot").className = "status-dot " + (isOnline?"online":"offline");
-      document.getElementById("netText").textContent = isOnline?"Online":"Sin Red";
-      if(isOnline) intentarSincronizar();
-    }
+    function initDB(){ return new Promise((resolve,reject)=>{ const req = indexedDB.open(DB_NAME,1); req.onupgradeneeded = (e)=>{ const d = e.target.result; if(!d.objectStoreNames.contains(STORE_NAME)){ d.createObjectStore(STORE_NAME,{keyPath:"id",autoIncrement:true}); } }; req.onsuccess = (e)=>{ db = e.target.result; resolve(); }; req.onerror = (e)=> reject(e.target.error); }); }
+    function guardarRegistro(reg){ return new Promise((res,rej)=>{ const tx = db.transaction(STORE_NAME,"readwrite"); const r = tx.objectStore(STORE_NAME).add(reg); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+    function obtenerTodos(){ return new Promise((res,rej)=>{ const r = db.transaction(STORE_NAME,"readonly").objectStore(STORE_NAME).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+    function borrarRegistro(id){ return new Promise((res,rej)=>{ const r = db.transaction(STORE_NAME,"readwrite").objectStore(STORE_NAME).delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+    function borrarTodos(){ return new Promise((res,rej)=>{ const r = db.transaction(STORE_NAME,"readwrite").objectStore(STORE_NAME).clear(); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+    async function actualizarUIPendientes(){ const todos = await obtenerTodos(); document.getElementById("pendingCount").textContent = todos.length; document.getElementById("pendingAlert").classList.toggle("show", todos.length>0); }
+    function actualizarEstadoRed(){ const isOnline = navigator.onLine; document.getElementById("netDot").className = "status-dot " + (isOnline?"online":"offline"); document.getElementById("netText").textContent = isOnline?"Online":"Sin Red"; if(isOnline) intentarSincronizar(); }
     window.addEventListener("online", actualizarEstadoRed);
     window.addEventListener("offline", actualizarEstadoRed);
 
-    // ============ PIN ============
     function actualizarPinDots(){ document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{ d.classList.toggle("filled", i < pinBuffer.length); }); }
     function mostrarErrorPin(msg){ document.getElementById("pinError").textContent = msg || ""; }
     function resetPin(){ pinBuffer = ""; actualizarPinDots(); mostrarErrorPin(""); }
-    function comprobarPin(){
-      if(pinBuffer === PIN_ACCESO){
-        sessionStorage.setItem("pinOk","1");
-        document.getElementById("pinGate").classList.add("hidden");
-        resetPin();
-        iniciarAplicacion();
-      }else{ mostrarErrorPin("PIN incorrecto"); pinBuffer=""; actualizarPinDots(); }
-    }
-    function iniciarPinGate(){
-      if(sessionStorage.getItem("pinOk") === "1"){
-        document.getElementById("pinGate").classList.add("hidden");
-        iniciarAplicacion();
-        return;
-      }
-      resetPin();
-      document.querySelectorAll("#pinPad .pin-key").forEach(k=>{
-        k.onclick = ()=>{
-          const v = k.dataset.k;
-          if(v === "del"){ pinBuffer = pinBuffer.slice(0,-1); actualizarPinDots(); mostrarErrorPin(""); return; }
-          if(v === "c"){ resetPin(); return; }
-          if(pinBuffer.length >= PIN_LEN) return;
-          pinBuffer += v; actualizarPinDots(); mostrarErrorPin("");
-          if(pinBuffer.length === PIN_LEN) setTimeout(comprobarPin, 120);
-        };
-      });
-    }
+    function comprobarPin(){ if(pinBuffer === PIN_ACCESO){ sessionStorage.setItem("pinOk","1"); document.getElementById("pinGate").classList.add("hidden"); resetPin(); iniciarAplicacion(); } else { mostrarErrorPin("PIN incorrecto"); pinBuffer=""; actualizarPinDots(); } }
+    function iniciarPinGate(){ if(sessionStorage.getItem("pinOk") === "1"){ document.getElementById("pinGate").classList.add("hidden"); iniciarAplicacion(); return; } resetPin(); document.querySelectorAll("#pinPad .pin-key").forEach(k=>{ k.onclick = ()=>{ const v = k.dataset.k; if(v === "del"){ pinBuffer = pinBuffer.slice(0,-1); actualizarPinDots(); mostrarErrorPin(""); return; } if(v === "c"){ resetPin(); return; } if(pinBuffer.length >= PIN_LEN) return; pinBuffer += v; actualizarPinDots(); mostrarErrorPin(""); if(pinBuffer.length === PIN_LEN) setTimeout(comprobarPin, 120); }; }); }
 
-    // ============ JORNADA ============
-    function cargarJornada(){
-      try{ const raw = localStorage.getItem("jornadaActiva"); if(raw) jornada = JSON.parse(raw); }catch{ jornada = null; }
-      actualizarUIJornada();
-    }
-    function guardarJornada(){
-      if(jornada) localStorage.setItem("jornadaActiva", JSON.stringify(jornada));
-      else localStorage.removeItem("jornadaActiva");
-      actualizarUIJornada();
-    }
-    function actualizarUIJornada(){
-      const el = document.getElementById("jornadaInfo");
-      if(jornada){
-        const ini = new Date(jornada.inicioISO);
-        el.textContent = `${jornada.camion} · ${jornada.camionero} · desde ${ini.toLocaleTimeString()}`;
-      }else{ el.textContent = "Sin jornada activa"; }
-    }
+    function cargarJornada(){ try{ const raw = localStorage.getItem("jornadaActiva"); if(raw) jornada = JSON.parse(raw); }catch{ jornada = null; } actualizarUIJornada(); }
+    function guardarJornada(){ if(jornada) localStorage.setItem("jornadaActiva", JSON.stringify(jornada)); else localStorage.removeItem("jornadaActiva"); actualizarUIJornada(); }
+    function actualizarUIJornada(){ const el = document.getElementById("jornadaInfo"); if(jornada){ const ini = new Date(jornada.inicioISO); el.textContent = `${jornada.camion} · ${jornada.camionero} · desde ${ini.toLocaleTimeString()}`; } else { el.textContent = "Sin jornada activa"; } }
     function abrirModalJornada(){ selCamion = null; selCamionero = null; renderModalJornada(); document.getElementById("jornadaModal").classList.add("open"); }
     function cerrarModalJornada(){ document.getElementById("jornadaModal").classList.remove("open"); }
-    function renderModalJornada(){
-      const cg = document.getElementById("camionGrid"); cg.innerHTML = "";
-      CAMIONES.forEach(c=>{
-        const b = document.createElement("div");
-        b.className = "choice-btn" + (selCamion===c?" selected":""); b.textContent = c;
-        b.onclick = ()=>{ selCamion = c; renderModalJornada(); }; cg.appendChild(b);
-      });
-      const ng = document.getElementById("camioneroGrid"); ng.innerHTML = "";
-      CAMIONEROS.forEach(n=>{
-        const b = document.createElement("div");
-        b.className = "choice-btn" + (selCamionero===n?" selected":""); b.textContent = n;
-        b.onclick = ()=>{ selCamionero = n; renderModalJornada(); }; ng.appendChild(b);
-      });
-      document.getElementById("jornadaStartBtn").disabled = !(selCamion && selCamionero);
-    }
-    document.getElementById("jornadaStartBtn").onclick = ()=>{
-      if(!selCamion || !selCamionero) return;
-      jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() };
-      guardarJornada(); cerrarModalJornada();
-      toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`);
-      log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`);
-      refrescarContadorSal();
-      iniciarPollMensajes();
-      iniciarTodo();
-    };
-    document.getElementById("jornadaCancelBtn").onclick = ()=>{
-      cerrarModalJornada();
-      if(!jornada) setTimeout(()=>{ if(!jornada) abrirModalJornada(); }, 600);
-    };
-    document.getElementById("closeJornadaBtn").onclick = ()=>{
-      if(!jornada){ alert("No hay jornada activa"); return; }
-      if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){
-        jornada = null; guardarJornada(); saltToday = []; renderContadorSal();
-        nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo();
-        tramoActual = null; guardarTramo(); renderTramoBtn();
-        problemaActivo = false; detenerProblemaTimer();
-        const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo");
-        renderBanners();
-        log("Jornada cerrada"); abrirModalJornada();
-      }
-    };
+    function renderModalJornada(){ const cg = document.getElementById("camionGrid"); cg.innerHTML = ""; CAMIONES.forEach(c=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamion===c?" selected":""); b.textContent = c; b.onclick = ()=>{ selCamion = c; renderModalJornada(); }; cg.appendChild(b); }); const ng = document.getElementById("camioneroGrid"); ng.innerHTML = ""; CAMIONEROS.forEach(n=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamionero===n?" selected":""); b.textContent = n; b.onclick = ()=>{ selCamionero = n; renderModalJornada(); }; ng.appendChild(b); }); document.getElementById("jornadaStartBtn").disabled = !(selCamion && selCamionero); }
+    document.getElementById("jornadaStartBtn").onclick = ()=>{ if(!selCamion || !selCamionero) return; jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() }; guardarJornada(); cerrarModalJornada(); toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`); log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`); refrescarContadorSal(); iniciarPollMensajes(); iniciarTodo(); };
+    document.getElementById("jornadaCancelBtn").onclick = ()=>{ cerrarModalJornada(); if(!jornada) setTimeout(()=>{ if(!jornada) abrirModalJornada(); }, 600); };
+    document.getElementById("closeJornadaBtn").onclick = ()=>{ if(!jornada){ alert("No hay jornada activa"); return; } if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){ jornada = null; guardarJornada(); saltToday = []; renderContadorSal(); nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo(); tramoActual = null; guardarTramo(); renderTramoBtn(); problemaActivo = false; detenerProblemaTimer(); const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo"); renderBanners(); log("Jornada cerrada"); abrirModalJornada(); } };
 
-    // ============ NIVEL TRAMO ============
     function cargarNivelTramo(){ try{ const raw = localStorage.getItem("nivelTramo"); nivelTramoActual = raw ? JSON.parse(raw) : null; }catch{ nivelTramoActual = null; } renderNivelTramo(); }
     function guardarNivelTramo(){ if(nivelTramoActual) localStorage.setItem("nivelTramo", JSON.stringify(nivelTramoActual)); else localStorage.removeItem("nivelTramo"); }
     function renderNivelTramo(){ document.querySelectorAll(".nivel-btn").forEach(b=>{ b.classList.toggle("active", b.dataset.n === nivelTramoActual); }); }
-    function iniciarNivelTramo(){
-      document.querySelectorAll(".nivel-btn").forEach(b=>{
-        b.onclick = ()=>{
-          if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
-          const n = b.dataset.n;
-          nivelTramoActual = (nivelTramoActual === n) ? null : n;
-          guardarNivelTramo(); renderNivelTramo(); publicarNivelTramo(nivelTramoActual);
-        };
-      });
-      renderNivelTramo();
-    }
-    async function publicarNivelTramo(nivel){
-      if(!jornada) return;
-      const reg = { kind:"nivel_tramo", time:new Date().toISOString(), nivel:nivel||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
-      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Nivel tramo publicado: ${reg.nivel}`); return; } } }catch{}
-      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Nivel tramo encolado: ${reg.nivel}`);
-    }
+    function iniciarNivelTramo(){ document.querySelectorAll(".nivel-btn").forEach(b=>{ b.onclick = ()=>{ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } const n = b.dataset.n; nivelTramoActual = (nivelTramoActual === n) ? null : n; guardarNivelTramo(); renderNivelTramo(); publicarNivelTramo(nivelTramoActual); }; }); renderNivelTramo(); }
+    async function publicarNivelTramo(nivel){ if(!jornada) return; const reg = { kind:"nivel_tramo", time:new Date().toISOString(), nivel:nivel||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Nivel tramo publicado: ${reg.nivel}`); return; } } }catch{} await guardarRegistro(reg); await actualizarUIPendientes(); log(`Nivel tramo encolado: ${reg.nivel}`); }
 
-    // ============ TRAMO ============
     function cargarTramo(){ try{ const raw = localStorage.getItem("tramoActual"); tramoActual = raw ? JSON.parse(raw) : null; }catch{ tramoActual = null; } renderTramoBtn(); }
     function guardarTramo(){ if(tramoActual) localStorage.setItem("tramoActual", JSON.stringify(tramoActual)); else localStorage.removeItem("tramoActual"); }
-    function renderTramoBtn(){
-      const btn = document.getElementById("tramoBtn"); if(!btn) return;
-      if(tramoActual){ btn.textContent = tramoActual; btn.classList.add("activo"); }
-      else{ btn.textContent = "TRAMO"; btn.classList.remove("activo"); }
-    }
+    function renderTramoBtn(){ const btn = document.getElementById("tramoBtn"); if(!btn) return; if(tramoActual){ btn.textContent = tramoActual; btn.classList.add("activo"); } else { btn.textContent = "TRAMO"; btn.classList.remove("activo"); } }
     function abrirModalTramo(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } renderTramoGrid(); document.getElementById("tramoModal").classList.add("open"); }
     function cerrarModalTramo(){ document.getElementById("tramoModal").classList.remove("open"); }
-    function renderTramoGrid(){
-      const g = document.getElementById("tramoGrid"); if(!g) return; g.innerHTML = "";
-      TRAMOS.forEach(t=>{
-        const b = document.createElement("div");
-        b.className = "tramo-btn" + (tramoActual===t?" selected":""); b.textContent = t;
-        b.onclick = ()=>{
-          tramoActual = (tramoActual === t) ? null : t;
-          guardarTramo(); renderTramoBtn(); renderTramoGrid(); publicarTramo(tramoActual);
-          if(tramoActual) toast(`Tramo: ${tramoActual}`, "#007aff"); else toast("Tramo desactivado", "#888");
-        };
-        g.appendChild(b);
-      });
-    }
-    async function publicarTramo(tramo){
-      if(!jornada) return;
-      const reg = { kind:"tramo", time:new Date().toISOString(), tramo:tramo||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
-      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Tramo publicado: ${reg.tramo}`); return; } } }catch{}
-      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Tramo encolado: ${reg.tramo}`);
-    }
+    function renderTramoGrid(){ const g = document.getElementById("tramoGrid"); if(!g) return; g.innerHTML = ""; TRAMOS.forEach(t=>{ const b = document.createElement("div"); b.className = "tramo-btn" + (tramoActual===t?" selected":""); b.textContent = t; b.onclick = ()=>{ tramoActual = (tramoActual === t) ? null : t; guardarTramo(); renderTramoBtn(); renderTramoGrid(); publicarTramo(tramoActual); if(tramoActual) toast(`Tramo: ${tramoActual}`, "#007aff"); else toast("Tramo desactivado", "#888"); }; g.appendChild(b); }); }
+    async function publicarTramo(tramo){ if(!jornada) return; const reg = { kind:"tramo", time:new Date().toISOString(), tramo:tramo||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Tramo publicado: ${reg.tramo}`); return; } } }catch{} await guardarRegistro(reg); await actualizarUIPendientes(); log(`Tramo encolado: ${reg.tramo}`); }
 
-    // ============ PROBLEMAS ============
-    async function publicarProblema(activo){
-      if(!jornada) return;
-      const reg = { kind:"problema", time:new Date().toISOString(), activo:activo?1:0, camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
-      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Problema ${activo?"activado":"desactivado"}`); return; } } }catch{}
-      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Problema ${activo?"activado":"desactivado"} (encolado)`);
-    }
-    function iniciarProblemaTimer(){
-      if(problemaRefreshTimer) clearInterval(problemaRefreshTimer);
-      problemaRefreshTimer = setInterval(()=>{ if(problemaActivo){ publicarProblema(true); problemaUltimoRefresco = Date.now(); } }, PROBLEMA_REFRESCO_MS);
-    }
+    async function publicarProblema(activo){ if(!jornada) return; const reg = { kind:"problema", time:new Date().toISOString(), activo:activo?1:0, camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Problema ${activo?"activado":"desactivado"}`); return; } } }catch{} await guardarRegistro(reg); await actualizarUIPendientes(); log(`Problema ${activo?"activado":"desactivado"} (encolado)`); }
+    function iniciarProblemaTimer(){ if(problemaRefreshTimer) clearInterval(problemaRefreshTimer); problemaRefreshTimer = setInterval(()=>{ if(problemaActivo){ publicarProblema(true); problemaUltimoRefresco = Date.now(); } }, PROBLEMA_REFRESCO_MS); }
     function detenerProblemaTimer(){ if(problemaRefreshTimer){ clearInterval(problemaRefreshTimer); problemaRefreshTimer=null; } }
-    function toggleProblema(){
-      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
-      problemaActivo = !problemaActivo;
-      const btn = document.getElementById("problemaBtn"); if(btn) btn.classList.toggle("activo", problemaActivo);
-      publicarProblema(problemaActivo); problemaUltimoRefresco = Date.now();
-      if(problemaActivo){ iniciarProblemaTimer(); toast("Problema marcado", "#ff3b30"); }
-      else{ detenerProblemaTimer(); toast("Problema desmarcado", "#888"); }
-      renderBanners();
-    }
+    function toggleProblema(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } problemaActivo = !problemaActivo; const btn = document.getElementById("problemaBtn"); if(btn) btn.classList.toggle("activo", problemaActivo); publicarProblema(problemaActivo); problemaUltimoRefresco = Date.now(); if(problemaActivo){ iniciarProblemaTimer(); toast("Problema marcado", "#ff3b30"); } else { detenerProblemaTimer(); toast("Problema desmarcado", "#888"); } renderBanners(); }
 
-    // ============ CONTADOR SAL ============
     function toneladasDeCarga(carga){ const cap = CAPACIDAD_CAMION[carga.camion] || 0; const frac = FRACCION_VALOR[carga.fraccion] || 0; return cap * frac; }
-    async function refrescarContadorSal(){
-      if(!jornada){ saltToday = []; renderContadorSal(); return; }
-      const todos = await obtenerTodos();
-      const inicio = new Date(jornada.inicioISO).getTime();
-      saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio);
-      renderContadorSal();
-    }
-    function renderContadorSal(){
-      const totalEl = document.getElementById("saltTotal"); if(!totalEl) return;
-      const totalTn = saltToday.reduce((acc,s)=> acc + toneladasDeCarga(s), 0);
-      totalEl.textContent = totalTn.toFixed(1);
-    }
+    async function refrescarContadorSal(){ if(!jornada){ saltToday = []; renderContadorSal(); return; } const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime(); saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio); renderContadorSal(); }
+    function renderContadorSal(){ const totalEl = document.getElementById("saltTotal"); if(!totalEl) return; const totalTn = saltToday.reduce((acc,s)=> acc + toneladasDeCarga(s), 0); totalEl.textContent = totalTn.toFixed(1); }
 
-    // ============ EDITAR / BORRAR CARGAS ============
     function abrirModalEditarSal(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); return; } renderSaltList(); document.getElementById("saltEditModal").classList.add("open"); }
     function cerrarModalEditarSal(){ document.getElementById("saltEditModal").classList.remove("open"); }
-    function renderSaltList(){
-      const cont = document.getElementById("saltList"); if(!cont) return;
-      if(saltToday.length === 0){ cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`; return; }
-      const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time));
-      cont.innerHTML = lista.map(s=>{
-        const f = new Date(s.time); const tn = toneladasDeCarga(s).toFixed(1);
-        return `<div class="salt-item"><div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br><small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div><button class="del-btn" data-id="${s.id}">✕</button></div>`;
-      }).join("");
-      cont.querySelectorAll(".del-btn").forEach(b=>{ b.onclick = ()=> borrarCargaSal(parseInt(b.dataset.id)); });
-    }
-    async function borrarCargaSal(id){
-      const carga = saltToday.find(s=> s.id === id); if(!carga) return;
-      if(!confirm(`¿Anular la carga de ${carga.fraccion} en ${carga.silo}?`)) return;
-      try{ await borrarRegistro(id); }catch{}
-      const anulacion = { kind:"carga_sal_anulada", time:new Date().toISOString(), timeOriginal:carga.time, silo:carga.silo, fraccion:carga.fraccion, camion:carga.camion, camionero:carga.camionero, lat:carga.lat??null, lon:carga.lon??null, acc:carga.acc??null };
-      try{
-        if(navigator.onLine){ const ok = await enviarRegistroInflux(anulacion); if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); } }
-        else{ await guardarRegistro(anulacion); await actualizarUIPendientes(); }
-      }catch{ await guardarRegistro(anulacion); await actualizarUIPendientes(); }
-      saltToday = saltToday.filter(s=> s.id !== id);
-      renderContadorSal(); renderSaltList();
-      toast(`Carga anulada: ${carga.fraccion} · ${carga.silo}`, "#ff9500");
-      log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`);
-    }
+    function renderSaltList(){ const cont = document.getElementById("saltList"); if(!cont) return; if(saltToday.length === 0){ cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`; return; } const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time)); cont.innerHTML = lista.map(s=>{ const f = new Date(s.time); const tn = toneladasDeCarga(s).toFixed(1); return `<div class="salt-item"><div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br><small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div><button class="del-btn" data-id="${s.id}">✕</button></div>`; }).join(""); cont.querySelectorAll(".del-btn").forEach(b=>{ b.onclick = ()=> borrarCargaSal(parseInt(b.dataset.id)); }); }
+    async function borrarCargaSal(id){ const carga = saltToday.find(s=> s.id === id); if(!carga) return; if(!confirm(`¿Anular la carga de ${carga.fraccion} en ${carga.silo}?`)) return; try{ await borrarRegistro(id); }catch{} const anulacion = { kind:"carga_sal_anulada", time:new Date().toISOString(), timeOriginal:carga.time, silo:carga.silo, fraccion:carga.fraccion, camion:carga.camion, camionero:carga.camionero, lat:carga.lat??null, lon:carga.lon??null, acc:carga.acc??null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(anulacion); if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); } } else { await guardarRegistro(anulacion); await actualizarUIPendientes(); } }catch{ await guardarRegistro(anulacion); await actualizarUIPendientes(); } saltToday = saltToday.filter(s=> s.id !== id); renderContadorSal(); renderSaltList(); toast(`Carga anulada: ${carga.fraccion} · ${carga.silo}`, "#ff9500"); log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`); }
 
-    // ============ BLUETOOTH (detección mejorada) ============
-    function setBtUI(connected, text, showDisconnect){
-      const dot = document.getElementById("statusDot");
-      if(connected) dot.classList.add('connected'); else dot.classList.remove('connected');
-      document.getElementById("connectBtn").textContent = text || (connected ? "Conectado" : "Buscar sensor");
-      document.getElementById("connectBtn").disabled = connected;
-      document.getElementById("disconnectBtn").style.display = showDisconnect ? "block" : "none";
-    }
-
-    async function conectarDispositivo(esReconexion=false){
-      if(!device) return;
-      try{
-        if(!esReconexion) log("Conectando al dispositivo..."); else log("Intentando reconectar...");
-        if(device.gatt.connected){
-          log("Ya conectado");
-          return;
-        }
-        const server = await device.gatt.connect();
-        log(`GATT conectado. Buscando servicio ${SERVICE_UUID}...`);
-        const service = await server.getPrimaryService(SERVICE_UUID);
-        log("Servicio encontrado. Buscando característica...");
-        characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
-        log("Característica encontrada. Suscribiendo a notificaciones...");
-        await characteristic.startNotifications();
-        characteristic.addEventListener("characteristicvaluechanged",(e)=>{
-          const raw = new TextDecoder().decode(e.target.value);
-          log(`BLE dato: ${raw}`);
-          try{
-            const data = JSON.parse(raw);
-            if(typeof data.tObj==="number") tempObj = data.tObj;
-            if(typeof data.tAmb==="number") tempAmb = data.tAmb;
-            actualizarPantalla();
-          }catch{
-            const t = parseFloat(raw); if(!isNaN(t)){ tempObj = t; actualizarPantalla(); }
-          }
-        });
-        setBtUI(true, "Conectado", true);
-        if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
-        log("✔ Sensor conectado y suscrito");
-        toast("Sensor conectado", "#34c759");
-      }catch(err){
-        log("Error conexión: " + err.message);
-        if(!esReconexion){
-          setBtUI(false, "Buscar sensor", false);
-          toast("Error al conectar: " + err.message, "#ff3b30");
-        }
-      }
-    }
-
-    async function buscarDispositivo(){
-      if(!navigator.bluetooth){
-        alert("Web Bluetooth no está disponible en este navegador.\nUsa Chrome/Edge en Android. En iOS usa Bluefy.");
-        return;
-      }
-      try{
-        log("Abriendo selector de Bluetooth...");
-        // Primero intentamos por nombre conocido
-        let opts;
-        if(STATION && STATION.length > 0){
-          opts = { filters:[{name:STATION}], optionalServices:[SERVICE_UUID] };
-        }else{
-          opts = { acceptAllDevices:true, optionalServices:[SERVICE_UUID] };
-        }
-        try{
-          device = await navigator.bluetooth.requestDevice(opts);
-        }catch(err){
-          // Si falla el filtro por nombre (o no encuentra), probamos con todos
-          log("Filtro por nombre falló: " + err.message + ". Probando con todos los dispositivos...");
-          device = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SERVICE_UUID] });
-        }
-        const nombre = device.name || "(sin nombre)";
-        log(`Dispositivo elegido: ${nombre} (id=${device.id})`);
-        device.addEventListener("gattserverdisconnected", ()=>{
-          log("Sensor desconectado. La app sigue funcionando sin temperatura.");
-          setBtUI(false, "Reconectar", false);
-          if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000);
-        });
-        await conectarDispositivo(false);
-      }catch(err){
-        // Cancelado por el usuario o error
-        log("Búsqueda cancelada/error: " + err.message);
-        if(err && err.name !== "NotFoundError"){
-          toast("No se pudo seleccionar el dispositivo", "#ff9500");
-        }
-      }
-    }
-
+    function setBtUI(connected, text, showDisconnect){ const dot = document.getElementById("statusDot"); if(connected) dot.classList.add('connected'); else dot.classList.remove('connected'); document.getElementById("connectBtn").textContent = text || (connected ? "Conectado" : "Buscar sensor"); document.getElementById("connectBtn").disabled = connected; document.getElementById("disconnectBtn").style.display = showDisconnect ? "block" : "none"; }
+    async function conectarDispositivo(esReconexion=false){ if(!device) return; try{ if(!esReconexion) log("Conectando al dispositivo..."); else log("Intentando reconectar..."); if(device.gatt.connected){ log("Ya conectado"); return; } const server = await device.gatt.connect(); log(`GATT conectado. Buscando servicio ${SERVICE_UUID}...`); const service = await server.getPrimaryService(SERVICE_UUID); log("Servicio encontrado. Buscando característica..."); characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID); log("Característica encontrada. Suscribiendo a notificaciones..."); await characteristic.startNotifications(); characteristic.addEventListener("characteristicvaluechanged",(e)=>{ const raw = new TextDecoder().decode(e.target.value); log(`BLE dato: ${raw}`); try{ const data = JSON.parse(raw); if(typeof data.tObj==="number") tempObj = data.tObj; if(typeof data.tAmb==="number") tempAmb = data.tAmb; actualizarPantalla(); }catch{ const t = parseFloat(raw); if(!isNaN(t)){ tempObj = t; actualizarPantalla(); } } }); setBtUI(true, "Conectado", true); if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; } log("✔ Sensor conectado y suscrito"); toast("Sensor conectado", "#34c759"); }catch(err){ log("Error conexión: " + err.message); if(!esReconexion){ setBtUI(false, "Buscar sensor", false); toast("Error al conectar: " + err.message, "#ff3b30"); } } }
+    async function buscarDispositivo(){ if(!navigator.bluetooth){ alert("Web Bluetooth no está disponible en este navegador.\nUsa Chrome/Edge en Android. En iOS usa Bluefy."); return; } try{ log("Abriendo selector de Bluetooth..."); let deviceLocal; try{ deviceLocal = await navigator.bluetooth.requestDevice({ filters:[{name:STATION}], optionalServices:[SERVICE_UUID] }); }catch(err){ log("Filtro por nombre falló: " + err.message + ". Probando con todos los dispositivos..."); deviceLocal = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SERVICE_UUID] }); } device = deviceLocal; const nombre = device.name || "(sin nombre)"; log(`Dispositivo elegido: ${nombre} (id=${device.id})`); device.addEventListener("gattserverdisconnected", ()=>{ log("Sensor desconectado. La app sigue funcionando sin temperatura."); setBtUI(false, "Reconectar", false); if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000); }); await conectarDispositivo(false); }catch(err){ log("Búsqueda cancelada/error: " + err.message); if(err && err.name !== "NotFoundError"){ toast("No se pudo seleccionar el dispositivo", "#ff9500"); } } }
     document.getElementById("connectBtn").addEventListener("click", buscarDispositivo);
-    document.getElementById("disconnectBtn").addEventListener("click", ()=>{
-      try{
-        if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
-        if(device && device.gatt.connected) device.gatt.disconnect();
-      }catch{}
-      characteristic = null;
-      setBtUI(false, "Buscar sensor", false);
-      log("Sensor desconectado manualmente");
-    });
+    document.getElementById("disconnectBtn").addEventListener("click", ()=>{ try{ if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; } if(device && device.gatt.connected) device.gatt.disconnect(); }catch{} characteristic = null; setBtUI(false, "Buscar sensor", false); log("Sensor desconectado manualmente"); });
 
-    // ============ RIESGO HIELO ============
-    function evaluarRiesgoHielo(){
-      if(tempObj === null || tempAmb === null){ riesgoHielo = false; return; }
-      if(!riesgoHielo){ if(tempObj <= UMBRALES.tObjHielo && tempAmb <= UMBRALES.tAmbHielo) riesgoHielo = true; }
-      else{ if(tempObj > UMBRALES.tObjOff || tempAmb > UMBRALES.tAmbOff) riesgoHielo = false; }
-    }
-    function actualizarPantalla(){
-      evaluarRiesgoHielo();
-      const elObj = document.getElementById("valTempObj");
-      const badge = document.getElementById("iceBadge");
-      if(elObj && tempObj!==null){ elObj.textContent = tempObj.toFixed(1); elObj.className = "temp-number " + (tempObj<=3?"cold":(tempObj>=30?"hot":"ok")); }
-      if(elObj && tempObj===null){ elObj.textContent = "--"; elObj.className = "temp-number cold"; }
-      if(badge) badge.classList.toggle("show", riesgoHielo);
-    }
+    function evaluarRiesgoHielo(){ if(tempObj === null || tempAmb === null){ riesgoHielo = false; return; } if(!riesgoHielo){ if(tempObj <= UMBRALES.tObjHielo && tempAmb <= UMBRALES.tAmbHielo) riesgoHielo = true; } else { if(tempObj > UMBRALES.tObjOff || tempAmb > UMBRALES.tAmbOff) riesgoHielo = false; } }
+    function actualizarPantalla(){ evaluarRiesgoHielo(); const elObj = document.getElementById("valTempObj"); const badge = document.getElementById("iceBadge"); if(elObj && tempObj!==null){ elObj.textContent = tempObj.toFixed(1); elObj.className = "temp-number " + (tempObj<=3?"cold":(tempObj>=30?"hot":"ok")); } if(elObj && tempObj===null){ elObj.textContent = "--"; elObj.className = "temp-number cold"; } if(badge) badge.classList.toggle("show", riesgoHielo); }
 
-    // ============ CAPTURA ============
-    async function capturarYGuardar(){
-      if(!jornada) return;
-      const guardarCon = async (lat, lon, acc) => {
-        const now = new Date();
-        const registro = {
-          kind:"temperatura",
-          time: now.toISOString(),
-          tObj: tempObj,
-          tAmb: tempAmb,
-          riesgoHielo: riesgoHielo ? 1 : 0,
-          camion: jornada.camion,
-          camionero: jornada.camionero,
-          lat: lat, lon: lon, acc: acc
-        };
-        await guardarRegistro(registro);
-        await actualizarUIPendientes();
-        mapHistory.push(registro);
-        actualizarMapaVisual();
-        const tStr = tempObj!==null ? tempObj.toFixed(1)+"°C" : "sin temp";
-        log(`Captura guardada (${tStr})${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`);
-      };
-      navigator.geolocation.getCurrentPosition(
-        (pos)=>{
-          const gps = pos.coords;
-          lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:Date.now()};
-          guardarCon(gps.latitude, gps.longitude, gps.accuracy);
-        },
-        (err)=>{
-          log("Error GPS: " + err.message);
-          if(lastKnownPos && (Date.now() - lastKnownPos.time < 5*60*1000)){
-            guardarCon(lastKnownPos.lat, lastKnownPos.lon, lastKnownPos.acc);
-          }else{
-            guardarCon(null, null, null);
-          }
-        },
-        {enableHighAccuracy:true, timeout:12000, maximumAge:5000}
-      );
-    }
+    async function capturarYGuardar(){ if(!jornada) return; const guardarCon = async (lat, lon, acc) => { const now = new Date(); const registro = { kind:"temperatura", time: now.toISOString(), tObj: tempObj, tAmb: tempAmb, riesgoHielo: riesgoHielo ? 1 : 0, camion: jornada.camion, camionero: jornada.camionero, lat: lat, lon: lon, acc: acc }; await guardarRegistro(registro); await actualizarUIPendientes(); mapHistory.push(registro); actualizarMapaVisual(); const tStr = tempObj!==null ? tempObj.toFixed(1)+"°C" : "sin temp"; log(`Captura guardada (${tStr})${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`); }; navigator.geolocation.getCurrentPosition( (pos)=>{ const gps = pos.coords; lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:Date.now()}; guardarCon(gps.latitude, gps.longitude, gps.accuracy); }, (err)=>{ log("Error GPS: " + err.message); if(lastKnownPos && (Date.now() - lastKnownPos.time < 5*60*1000)){ guardarCon(lastKnownPos.lat, lastKnownPos.lon, lastKnownPos.acc); } else { guardarCon(null, null, null); } }, {enableHighAccuracy:true, timeout:12000, maximumAge:5000} ); }
 
-    // ============ GEOCERCA SILOS ============
-    function distanciaMetros(lat1,lon1,lat2,lon2){
-      const R=6371000, toRad=x=>x*Math.PI/180;
-      const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1);
-      const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
-      return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-    }
-    function siloMasCercano(lat,lon){
-      let best=null, bestD=Infinity;
-      SILOS_GEO.forEach(s=>{ const d = distanciaMetros(lat,lon,s.lat,s.lon); if(d < bestD){ bestD=d; best=s; } });
-      return {silo:best, dist:bestD};
-    }
-    function iniciarGpsWatch(){
-      if(gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
-      gpsWatchId = navigator.geolocation.watchPosition((pos)=>{
-        const gps = pos.coords; const now = Date.now();
-        const speed = (typeof gps.speed==="number" && !isNaN(gps.speed)) ? gps.speed*3.6 : null;
-        lastGpsSpeedKmh = speed;
-        lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now};
-        evaluarGeocerca(gps.latitude, gps.longitude, speed, now);
-      }, (err)=>{ log("watch GPS error: " + err.message); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
-    }
+    function distanciaMetros(lat1,lon1,lat2,lon2){ const R=6371000, toRad=x=>x*Math.PI/180; const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1); const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2; return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); }
+    function siloMasCercano(lat,lon){ let best=null, bestD=Infinity; SILOS_GEO.forEach(s=>{ const d = distanciaMetros(lat,lon,s.lat,s.lon); if(d < bestD){ bestD=d; best=s; } }); return {silo:best, dist:bestD}; }
+    function iniciarGpsWatch(){ if(gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = navigator.geolocation.watchPosition((pos)=>{ const gps = pos.coords; const now = Date.now(); const speed = (typeof gps.speed==="number" && !isNaN(gps.speed)) ? gps.speed*3.6 : null; lastGpsSpeedKmh = speed; lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now}; evaluarGeocerca(gps.latitude, gps.longitude, speed, now); }, (err)=>{ log("watch GPS error: " + err.message); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000}); }
     function detenerGpsWatch(){ if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; } }
-    function evaluarGeocerca(lat, lon, speedKmh, now){
-      if(!jornada) return;
-      const {silo, dist} = siloMasCercano(lat, lon);
-      const dentro = silo && dist <= SILO_RADIO_M;
-      if(siloState.saliendoHasta && now > siloState.saliendoHasta){
-        siloState.saliendoHasta = 0; siloState.saliendoSilo = null;
-        publicarEstadoSilo("normal", null, lat, lon); renderBanners();
-      }
-      if(!dentro){
-        if(siloState.cargando){
-          siloState.cargando = false;
-          siloState.saliendoHasta = now + SILO_SALIENDO_MS;
-          siloState.saliendoSilo = siloState.dentroDe;
-          publicarEstadoSilo("saliendo", siloState.dentroDe, lat, lon); renderBanners();
-        }
-        siloState.dentroDe = null; siloState.inicioParada = null; siloState.refPos = null;
-        return;
-      }
-      if(siloState.dentroDe !== silo.nombre){
-        siloState.dentroDe = silo.nombre; siloState.inicioParada = null; siloState.refPos = null; siloState.cargando = false;
-      }
-      const parado = (speedKmh !== null ? speedKmh < SILO_VELOCIDAD_MAX_KMH : true);
-      if(!parado){ siloState.inicioParada = null; siloState.refPos = null; return; }
-      if(!siloState.inicioParada){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; }
-      const desp = distanciaMetros(siloState.refPos.lat, siloState.refPos.lon, lat, lon);
-      if(desp > SILO_DESPLAZAMIENTO_MAX_M){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; }
-      if(now - siloState.inicioParada >= SILO_PARADA_MS){
-        if(!siloState.cargando){
-          siloState.cargando = true; siloState.ultimoRefresco = now;
-          publicarEstadoSilo("cargando", silo.nombre, lat, lon); renderBanners();
-        }else if(now - siloState.ultimoRefresco >= SILO_REFRESCO_MS){
-          siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon);
-        }
-      }
-    }
-    async function publicarEstadoSilo(estado, silo, lat, lon){
-      if(!jornada) return;
-      const reg = { kind:"silo_estado", time:new Date().toISOString(), estado:estado, silo:silo||"", camion:jornada.camion, camionero:jornada.camionero, lat:lat??null, lon:lon??null, acc:null };
-      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`); return; } } }catch{}
-      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Estado silo encolado: ${estado}${silo?" en "+silo:""}`);
-    }
+    function evaluarGeocerca(lat, lon, speedKmh, now){ if(!jornada) return; const {silo, dist} = siloMasCercano(lat, lon); const dentro = silo && dist <= SILO_RADIO_M; if(siloState.saliendoHasta && now > siloState.saliendoHasta){ siloState.saliendoHasta = 0; siloState.saliendoSilo = null; publicarEstadoSilo("normal", null, lat, lon); renderBanners(); } if(!dentro){ if(siloState.cargando){ siloState.cargando = false; siloState.saliendoHasta = now + SILO_SALIENDO_MS; siloState.saliendoSilo = siloState.dentroDe; publicarEstadoSilo("saliendo", siloState.dentroDe, lat, lon); renderBanners(); } siloState.dentroDe = null; siloState.inicioParada = null; siloState.refPos = null; return; } if(siloState.dentroDe !== silo.nombre){ siloState.dentroDe = silo.nombre; siloState.inicioParada = null; siloState.refPos = null; siloState.cargando = false; } const parado = (speedKmh !== null ? speedKmh < SILO_VELOCIDAD_MAX_KMH : true); if(!parado){ siloState.inicioParada = null; siloState.refPos = null; return; } if(!siloState.inicioParada){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; } const desp = distanciaMetros(siloState.refPos.lat, siloState.refPos.lon, lat, lon); if(desp > SILO_DESPLAZAMIENTO_MAX_M){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; } if(now - siloState.inicioParada >= SILO_PARADA_MS){ if(!siloState.cargando){ siloState.cargando = true; siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon); renderBanners(); } else if(now - siloState.ultimoRefresco >= SILO_REFRESCO_MS){ siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon); } } }
+    async function publicarEstadoSilo(estado, silo, lat, lon){ if(!jornada) return; const reg = { kind:"silo_estado", time:new Date().toISOString(), estado:estado, silo:silo||"", camion:jornada.camion, camionero:jornada.camionero, lat:lat??null, lon:lon??null, acc:null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`); return; } } }catch{} await guardarRegistro(reg); await actualizarUIPendientes(); log(`Estado silo encolado: ${estado}${silo?" en "+silo:""}`); }
 
     async function enviarRegistroInflux(reg){
       let fields=[];
-      if(reg.kind==="temperatura"){
-        if(reg.tObj!==null && reg.tObj!==undefined) fields.push(`tempSuperficieIR=${reg.tObj}`);
-        if(reg.tAmb!==null && reg.tAmb!==undefined) fields.push(`tempAmbienteIR=${reg.tAmb}`);
-        if(reg.riesgoHielo!==undefined) fields.push(`riesgoHielo=${reg.riesgoHielo}`);
-      }
+      if(reg.kind==="temperatura"){ if(reg.tObj!==null && reg.tObj!==undefined) fields.push(`tempSuperficieIR=${reg.tObj}`); if(reg.tAmb!==null && reg.tAmb!==undefined) fields.push(`tempAmbienteIR=${reg.tAmb}`); if(reg.riesgoHielo!==undefined) fields.push(`riesgoHielo=${reg.riesgoHielo}`); }
       if(reg.kind==="carga_sal"){ fields.push(`fraccion="${reg.fraccion}"`); fields.push(`silo="${reg.silo}"`); fields.push(`cargaSal=1`); }
       if(reg.kind==="silo_estado"){ fields.push(`estado="${reg.estado}"`); if(reg.silo) fields.push(`silo="${reg.silo}"`); }
       if(reg.kind==="nivel_tramo"){ fields.push(`nivel="${reg.nivel}"`); }
@@ -884,7 +473,6 @@
       if(reg.lon!==null && reg.lon!==undefined) fields.push(`lon=${reg.lon}`);
       if(reg.acc!==null && reg.acc!==undefined) fields.push(`gpsAccuracy=${reg.acc}`);
       if(fields.length===0) return true;
-
       const tags = [`station=${STATION}`,`kind=${reg.kind||"temperatura"}`];
       if(reg.camion) tags.push(`camion=${reg.camion.replace(/ /g,"_")}`);
       if(reg.camionero) tags.push(`camionero=${reg.camionero.replace(/ /g,"_")}`);
@@ -894,57 +482,18 @@
       if(reg.kind==="tramo" && reg.tramo) tags.push(`tramo=${reg.tramo.replace(/-/g,"_")}`);
       if(reg.kind==="carga_sal_anulada" && reg.silo) tags.push(`silo=${reg.silo.replace(/ /g,"_")}`);
       if(reg.kind==="mensaje_ack") tags.push(`destino=${(reg.destino||"none").replace(/ /g,"_")}`);
-
       const timestampNs = new Date(reg.time).getTime()*1e6;
       const line = `${MEASUREMENT},${tags.join(",")} ${fields.join(",")} ${timestampNs}`;
-      const res = await fetch(`${INFLUX_URL}/api/v2/write?org=${INFLUX_ORG}&bucket=${INFLUX_BUCKET}&precision=ns`,{
-        method:"POST",
-        headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"text/plain; charset=utf-8"},
-        body:line
-      });
+      const res = await fetch(`${INFLUX_URL}/api/v2/write?org=${INFLUX_ORG}&bucket=${INFLUX_BUCKET}&precision=ns`,{ method:"POST", headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"text/plain; charset=utf-8"}, body:line });
       return res.ok;
     }
 
-    // ============ POLLING SILOS/PROBLEMAS ============
     function iniciarPollSilos(){ if(pollSilosTimer) clearInterval(pollSilosTimer); consultarSilosRemotos(); pollSilosTimer = setInterval(consultarSilosRemotos, SILO_POLL_MS); }
     function detenerPollSilos(){ if(pollSilosTimer){ clearInterval(pollSilosTimer); pollSilosTimer=null; } }
-    async function consultarSilosRemotos(){
-      if(!navigator.onLine) return;
-      try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -10m) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema")) |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo") |> group(columns:["camion","kind"]) |> last()`;
-        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
-          method:"POST",
-          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
-          body: flux
-        });
-        if(!res.ok){ log("Error consulta silos: "+res.status); return; }
-        const csv = await res.text();
-        parsearSilosCsv(csv); renderBanners();
-      }catch(err){}
-    }
-    function parsearSilosCsv(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      const header = lines[0].split(",");
-      const idx = { camion:header.indexOf("camion"), kind:header.indexOf("kind"), valor:header.indexOf("_value"), silo:header.indexOf("silo"), time:header.indexOf("_time") };
-      if(idx.valor<0 || idx.camion<0 || idx.kind<0) return;
-      const silosNuevos = {}, problemasNuevos = {};
-      for(let i=1;i<lines.length;i++){
-        const cols = lines[i].split(",");
-        if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue;
-        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
-        const kind   = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
-        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        if(!camion) continue;
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(kind === "silo_estado"){ silosNuevos[camion] = {estado:valor, silo, ts}; }
-        else if(kind === "problema"){ problemasNuevos[camion] = {activo:valor==="1"||valor==="true", ts}; }
-      }
-      silosRemotos = silosNuevos; problemasRemotos = problemasNuevos;
-    }
+    async function consultarSilosRemotos(){ if(!navigator.onLine) return; try{ const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -10m) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema")) |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo") |> group(columns:["camion","kind"]) |> last()`; const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{ method:"POST", headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"}, body: flux }); if(!res.ok){ log("Error consulta silos: "+res.status); return; } const csv = await res.text(); parsearSilosCsv(csv); renderBanners(); }catch(err){} }
+    function parsearSilosCsv(csv){ const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return; let idx = null; const silosNuevos = {}, problemasNuevos = {}; for(let i=0;i<lines.length;i++){ const line = lines[i]; if(line.startsWith("#")) continue; if(line.startsWith(",")){ const h = line.split(","); idx = { camion:h.indexOf("camion"), kind:h.indexOf("kind"), valor:h.indexOf("_value"), silo:h.indexOf("silo"), time:h.indexOf("_time") }; continue; } if(!idx || idx.valor<0 || idx.camion<0 || idx.kind<0) continue; const cols = line.split(","); if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue; const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || ""; const kind = cols[idx.kind]?.replace(/^"|"$/g,"") || ""; const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || ""; const silo = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : ""; const timeStr = idx.time>=0 ? cols[idx.time] : ""; if(!camion) continue; const ts = timeStr ? new Date(timeStr).getTime() : Date.now(); if(kind === "silo_estado"){ silosNuevos[camion] = {estado:valor, silo, ts}; } else if(kind === "problema"){ problemasNuevos[camion] = {activo:valor==="1"||valor==="true", ts}; } } silosRemotos = silosNuevos; problemasRemotos = problemasNuevos; }
 
-    // ============ MENSAJES SUPERVISOR (corregido) ============
+    // ============ MENSAJES SUPERVISOR (PARSER CORREGIDO PARA 3 TABLAS) ============
     function iniciarPollMensajes(){ if(msgPollTimer) clearInterval(msgPollTimer); consultarMensajes(); msgPollTimer = setInterval(consultarMensajes, 10000); }
     function detenerPollMensajes(){ if(msgPollTimer){ clearInterval(msgPollTimer); msgPollTimer=null; } }
     async function consultarMensajes(){
@@ -970,29 +519,34 @@
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
       if(lines.length < 2) return;
       let idx = null;
-      const encontrados = {};
+      const porTs = {}; // key: timestamp ms
       for(let i=0;i<lines.length;i++){
         const line = lines[i];
         if(line.startsWith("#")) continue;
         if(line.startsWith(",")){
-          const h = line.split(",");
+          const h = line.split(",").map(s=>s.trim());
           idx = { field: h.indexOf("_field"), valor: h.indexOf("_value"), time: h.indexOf("_time") };
           continue;
         }
         if(!idx || idx.valor<0) continue;
         const cols = line.split(",");
-        if(cols.length <= Math.max(idx.valor)) continue;
-        const field = idx.field>=0 ? cols[idx.field] : "";
+        if(cols.length <= idx.valor) continue;
+        const field = idx.field>=0 ? (cols[idx.field]?.replace(/^"|"$/g,"") || "") : "";
         const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
+        const timeStr = idx.time>=0 ? (cols[idx.time]?.replace(/^"|"$/g,"") || "") : "";
         const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(!encontrados[ts]) encontrados[ts] = {msgId:ts, texto:"", ts};
-        if(field === "texto") encontrados[ts].texto = valor;
+        if(!porTs[ts]) porTs[ts] = { msgId: ts, texto: "", ts };
+        if(field === "texto") porTs[ts].texto = valor;
+        if(field === "msgId"){ const parsed = parseInt(valor,10); if(!isNaN(parsed)) porTs[ts].msgId = parsed; }
       }
       const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
-      mensajesPendientes = Object.values(encontrados)
-        .filter(m=> m.texto && !confirmados.includes(m.msgId))
+      const pendientes = Object.values(porTs)
+        .filter(m => m.texto && m.texto.trim().length > 0)
+        .filter(m => !confirmados.includes(m.msgId) && !confirmados.includes(m.ts))
         .sort((a,b)=> a.ts - b.ts);
+      // Si el último mensaje fue confirmado por msgId pero el timestamp difiere mínimamente, lo filtramos también
+      const ultConfirmados = confirmados.map(n=> Number(n));
+      mensajesPendientes = pendientes.filter(m => !ultConfirmados.some(c => Math.abs(c - m.ts) < 5000));
     }
     function renderMsgBanner(){
       const banner = document.getElementById("msgBanner");
@@ -1009,229 +563,59 @@
       const id = msgMostradoId;
       const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
       if(!confirmados.includes(id)) confirmados.push(id);
+      if(!confirmados.includes(Date.now())) {} // no añadimos now, solo id
       localStorage.setItem("msgsConfirmados", JSON.stringify(confirmados));
-      mensajesPendientes = mensajesPendientes.filter(m=> m.msgId !== id);
+      // limpiar también por tiempo si coincide
+      const m = mensajesPendientes.find(x=> x.msgId === id);
+      if(m && !confirmados.includes(m.ts)){ confirmados.push(m.ts); localStorage.setItem("msgsConfirmados", JSON.stringify(confirmados)); }
+      mensajesPendientes = mensajesPendientes.filter(x=> x.msgId !== id);
       renderMsgBanner();
       if(jornada){
         const reg = { kind:"mensaje_ack", time:new Date().toISOString(), msgId:id, destino:jornada.camion, camion:jornada.camion, camionero:jornada.camionero };
-        try{
-          if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Mensaje ${id} confirmado`); return; } }
-        }catch{}
+        try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Mensaje ${id} confirmado`); return; } } }catch{}
         await guardarRegistro(reg); await actualizarUIPendientes(); log(`Mensaje ${id} confirmado (encolado)`);
       }
       toast("Mensaje confirmado 👍", "#34c759");
     }
 
-    // ============ BANNERS ============
-    function renderBanners(){
-      const cont = document.getElementById("siloBanners"); if(!cont) return;
-      const ahora = Date.now(); const items = [];
-      Object.entries(problemasRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > PROBLEMA_CADUCIDAD_MS) return; if(info.activo) items.push({camion, estado:"problema"}); });
-      if(jornada && problemaActivo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="problema"); if(!existe) items.push({camion:jornada.camion, estado:"problema"}); }
-      Object.entries(silosRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > SILO_CADUCIDAD_MS) return; if(info.estado === "cargando") items.push({camion, estado:"cargando", silo:info.silo}); else if(info.estado === "saliendo") items.push({camion, estado:"saliendo", silo:info.silo}); });
-      if(jornada && siloState.cargando && siloState.dentroDe){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="cargando"); if(!existe) items.push({camion:jornada.camion, estado:"cargando", silo:siloState.dentroDe}); }
-      if(jornada && siloState.saliendoHasta > ahora && siloState.saliendoSilo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="saliendo"); if(!existe) items.push({camion:jornada.camion, estado:"saliendo", silo:siloState.saliendoSilo}); }
-      const orden = {problema:0, cargando:1, saliendo:2};
-      items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
-      cont.innerHTML = items.map(it=>{
-        let texto = "";
-        if(it.estado === "problema") texto = `${it.camion} tiene problemas`;
-        else if(it.estado === "cargando") texto = `${it.camion} cargando en ${it.silo||"silo"}`;
-        else texto = `${it.camion} saliendo de ${it.silo||"silo"}`;
-        return `<div class="silo-banner ${it.estado}">${texto}</div>`;
-      }).join("");
-    }
+    function renderBanners(){ const cont = document.getElementById("siloBanners"); if(!cont) return; const ahora = Date.now(); const items = []; Object.entries(problemasRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > PROBLEMA_CADUCIDAD_MS) return; if(info.activo) items.push({camion, estado:"problema"}); }); if(jornada && problemaActivo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="problema"); if(!existe) items.push({camion:jornada.camion, estado:"problema"}); } Object.entries(silosRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > SILO_CADUCIDAD_MS) return; if(info.estado === "cargando") items.push({camion, estado:"cargando", silo:info.silo}); else if(info.estado === "saliendo") items.push({camion, estado:"saliendo", silo:info.silo}); }); if(jornada && siloState.cargando && siloState.dentroDe){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="cargando"); if(!existe) items.push({camion:jornada.camion, estado:"cargando", silo:siloState.dentroDe}); } if(jornada && siloState.saliendoHasta > ahora && siloState.saliendoSilo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="saliendo"); if(!existe) items.push({camion:jornada.camion, estado:"saliendo", silo:siloState.saliendoSilo}); } const orden = {problema:0, cargando:1, saliendo:2}; items.sort((a,b)=> orden[a.estado] - orden[b.estado]); cont.innerHTML = items.map(it=>{ let texto = ""; if(it.estado === "problema") texto = `${it.camion} tiene problemas`; else if(it.estado === "cargando") texto = `${it.camion} cargando en ${it.silo||"silo"}`; else texto = `${it.camion} saliendo de ${it.silo||"silo"}`; return `<div class="silo-banner ${it.estado}">${texto}</div>`; }).join(""); }
 
-    // ============ MAPA ============
-    function initMapa(){
-      map = L.map('map').setView([40.4167,-3.7037], 6);
-      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(map);
-      mapLayersGroup = L.layerGroup().addTo(map);
-    }
-    function actualizarMapaVisual(){
-      if(!map || !mapLayersGroup) return;
-      const limiteMs = Date.now() - (mapWindowMinutes*60*1000);
-      mapHistory = mapHistory.filter(p=> new Date(p.time).getTime() >= limiteMs && p.lat!==null && p.lon!==null);
-      mapLayersGroup.clearLayers();
-      const latlngs = [];
-      SILOS_GEO.forEach(s=>{
-        L.circle([s.lat,s.lon],{radius:SILO_RADIO_M,color:"#ffcc00",weight:1,fillOpacity:.05}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
-        L.circleMarker([s.lat,s.lon],{radius:5,color:"#ffcc00",fillColor:"#ffcc00",fillOpacity:1}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
-      });
-      mapHistory.forEach(p=>{
-        if(p.lat===null || p.lon===null) return;
-        const latlng=[p.lat,p.lon]; latlngs.push(latlng);
-        let color = "#888";
-        if(typeof p.tObj === "number") color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50');
-        const tStr = (typeof p.tObj === "number") ? p.tObj.toFixed(1)+"°C" : "sin temp";
-        L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${tStr}</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup);
-      });
-      if(latlngs.length>1) L.polyline(latlngs,{color:'#007aff',weight:4,opacity:.6}).addTo(mapLayersGroup);
-      if(latlngs.length>0 && (isMapView || mapHistory.length===1)){ map.flyTo(latlngs[latlngs.length-1], Math.max(16,map.getZoom()), {animate:true,duration:1.5}); }
-    }
+    function initMapa(){ map = L.map('map').setView([40.4167,-3.7037], 6); L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(map); mapLayersGroup = L.layerGroup().addTo(map); }
+    function actualizarMapaVisual(){ if(!map || !mapLayersGroup) return; const limiteMs = Date.now() - (mapWindowMinutes*60*1000); mapHistory = mapHistory.filter(p=> new Date(p.time).getTime() >= limiteMs && p.lat!==null && p.lon!==null); mapLayersGroup.clearLayers(); const latlngs = []; SILOS_GEO.forEach(s=>{ L.circle([s.lat,s.lon],{radius:SILO_RADIO_M,color:"#ffcc00",weight:1,fillOpacity:.05}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup); L.circleMarker([s.lat,s.lon],{radius:5,color:"#ffcc00",fillColor:"#ffcc00",fillOpacity:1}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup); }); mapHistory.forEach(p=>{ if(p.lat===null || p.lon===null) return; const latlng=[p.lat,p.lon]; latlngs.push(latlng); let color = "#888"; if(typeof p.tObj === "number") color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50'); const tStr = (typeof p.tObj === "number") ? p.tObj.toFixed(1)+"°C" : "sin temp"; L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${tStr}</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup); }); if(latlngs.length>1) L.polyline(latlngs,{color:'#007aff',weight:4,opacity:.6}).addTo(mapLayersGroup); if(latlngs.length>0 && (isMapView || mapHistory.length===1)){ map.flyTo(latlngs[latlngs.length-1], Math.max(16,map.getZoom()), {animate:true,duration:1.5}); } }
 
-    // ============ SYNC ============
     let sincronizando = false;
-    async function intentarSincronizar(){
-      if(!navigator.onLine){ log("Sin conexión a internet, no se puede sincronizar","err"); return; }
-      if(sincronizando){ log("Sincronización ya en curso, espera...","info"); return; }
-      sincronizando = true;
-      try{
-        const registros = await obtenerTodos();
-        if(registros.length===0){ log("No hay registros pendientes","info"); sincronizando=false; return; }
-        log(`Sincronizando ${registros.length} registros...`,"info");
-        let exitos=0, fallos=0;
-        for(const reg of registros){
-          try{ const ok = await enviarRegistroInflux(reg); if(ok){ await borrarRegistro(reg.id); exitos++; } else{ fallos++; } }
-          catch(err){ log("Error de red: "+err.message,"err"); fallos++; break; }
-        }
-        await actualizarUIPendientes();
-        log(`Sincronización: ${exitos} OK, ${fallos} fallos`, exitos>0?"ok":"err");
-      }catch(err){ log("Error sync: "+err.message,"err"); }
-      finally{ sincronizando=false; }
-    }
+    async function intentarSincronizar(){ if(!navigator.onLine){ log("Sin conexión a internet, no se puede sincronizar","err"); return; } if(sincronizando){ log("Sincronización ya en curso, espera...","info"); return; } sincronizando = true; try{ const registros = await obtenerTodos(); if(registros.length===0){ log("No hay registros pendientes","info"); sincronizando=false; return; } log(`Sincronizando ${registros.length} registros...`,"info"); let exitos=0, fallos=0; for(const reg of registros){ try{ const ok = await enviarRegistroInflux(reg); if(ok){ await borrarRegistro(reg.id); exitos++; } else { fallos++; } } catch(err){ log("Error de red: "+err.message,"err"); fallos++; break; } } await actualizarUIPendientes(); log(`Sincronización: ${exitos} OK, ${fallos} fallos`, exitos>0?"ok":"err"); }catch(err){ log("Error sync: "+err.message,"err"); } finally{ sincronizando=false; } }
     document.getElementById("syncNowBtn").addEventListener("click", ()=>{ if(!navigator.onLine){ alert("No hay conexión a internet"); return; } intentarSincronizar(); });
 
-    // ============ CONTROL ============
-    function iniciarTodo(){
-      if(captureTimer||uploadTimer) return;
-      const captureFreq = parseInt(document.getElementById("captureFreqSelect").value);
-      const uploadFreq  = parseInt(document.getElementById("uploadFreqSelect").value);
-      capturarYGuardar();
-      captureTimer = setInterval(capturarYGuardar, captureFreq);
-      intentarSincronizar();
-      uploadTimer = setInterval(intentarSincronizar, uploadFreq);
-      iniciarGpsWatch();
-      iniciarPollSilos();
-      iniciarPollMensajes();
-      document.getElementById("startBtn").style.display="none";
-      document.getElementById("stopBtn").style.display="block";
-      if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(wl=>wakeLock=wl).catch(()=>{});
-      log(`Registro iniciado. Captura: ${captureFreq/1000}s, Envío: ${uploadFreq/1000}s`);
-    }
-    function detenerTodo(){
-      if(captureTimer) clearInterval(captureTimer);
-      if(uploadTimer) clearInterval(uploadTimer);
-      captureTimer=null; uploadTimer=null;
-      detenerGpsWatch(); detenerPollSilos(); detenerPollMensajes();
-      if(wakeLock){ wakeLock.release(); wakeLock=null; }
-      document.getElementById("stopBtn").style.display="none";
-      document.getElementById("startBtn").style.display="block";
-      log("Registro detenido");
-    }
+    function iniciarTodo(){ if(captureTimer||uploadTimer) return; const captureFreq = parseInt(document.getElementById("captureFreqSelect").value); const uploadFreq = parseInt(document.getElementById("uploadFreqSelect").value); capturarYGuardar(); captureTimer = setInterval(capturarYGuardar, captureFreq); intentarSincronizar(); uploadTimer = setInterval(intentarSincronizar, uploadFreq); iniciarGpsWatch(); iniciarPollSilos(); iniciarPollMensajes(); document.getElementById("startBtn").style.display="none"; document.getElementById("stopBtn").style.display="block"; if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(wl=>wakeLock=wl).catch(()=>{}); log(`Registro iniciado. Captura: ${captureFreq/1000}s, Envío: ${uploadFreq/1000}s`); }
+    function detenerTodo(){ if(captureTimer) clearInterval(captureTimer); if(uploadTimer) clearInterval(uploadTimer); captureTimer=null; uploadTimer=null; detenerGpsWatch(); detenerPollSilos(); detenerPollMensajes(); if(wakeLock){ wakeLock.release(); wakeLock=null; } document.getElementById("stopBtn").style.display="none"; document.getElementById("startBtn").style.display="block"; log("Registro detenido"); }
     document.getElementById("startBtn").addEventListener("click", iniciarTodo);
     document.getElementById("stopBtn").addEventListener("click", detenerTodo);
 
-    // ============ VISTAS ============
-    document.getElementById('toggleViewBtn').onclick = ()=>{
-      isMapView = !isMapView;
-      const btn = document.getElementById('toggleViewBtn');
-      if(isMapView){ document.getElementById('viewMapa').classList.add('active'); btn.textContent='T'; setTimeout(()=>{ map.invalidateSize(); actualizarMapaVisual(); },300); }
-      else{ document.getElementById('viewMapa').classList.remove('active'); btn.textContent='M'; }
-    };
+    document.getElementById('toggleViewBtn').onclick = ()=>{ isMapView = !isMapView; const btn = document.getElementById('toggleViewBtn'); if(isMapView){ document.getElementById('viewMapa').classList.add('active'); btn.textContent='T'; setTimeout(()=>{ map.invalidateSize(); actualizarMapaVisual(); },300); } else { document.getElementById('viewMapa').classList.remove('active'); btn.textContent='M'; } };
     document.getElementById('mapWindowSelect').addEventListener('change',(e)=>{ mapWindowMinutes = parseInt(e.target.value); log(`Filtro de mapa: ${mapWindowMinutes} minutos`); actualizarMapaVisual(); });
     document.getElementById('openMenuBtn').onclick = ()=>{ document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('active'); actualizarUIPendientes(); actualizarUIJornada(); };
     document.getElementById('closeMenuBtn').onclick = document.getElementById('overlay').onclick = ()=>{ document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('active'); };
-    document.getElementById('clearLocalBtn').onclick = async ()=>{
-      const pin = prompt("Introduce el PIN para borrar los datos locales:");
-      if(pin === "3311"){
-        if(confirm("¿Seguro que quieres borrar TODOS los datos locales?")){
-          await borrarTodos(); await actualizarUIPendientes();
-          mapHistory=[]; saltToday=[]; renderContadorSal(); actualizarMapaVisual();
-          log("Base de datos local borrada");
-        }
-      }else if(pin!==null){ alert("PIN incorrecto."); }
-    };
+    document.getElementById('clearLocalBtn').onclick = async ()=>{ const pin = prompt("Introduce el PIN para borrar los datos locales:"); if(pin === "3311"){ if(confirm("¿Seguro que quieres borrar TODOS los datos locales?")){ await borrarTodos(); await actualizarUIPendientes(); mapHistory=[]; saltToday=[]; renderContadorSal(); actualizarMapaVisual(); log("Base de datos local borrada"); } } else if(pin!==null){ alert("PIN incorrecto."); } };
 
-    // ============ MODAL SAL ============
     function abrirModalSal(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } selSilo = null; selFrac = null; renderModalSal(); document.getElementById("saltModal").classList.add("open"); }
     function cerrarModalSal(){ document.getElementById("saltModal").classList.remove("open"); }
-    function renderModalSal(){
-      const sg = document.getElementById("siloGrid"); sg.innerHTML = "";
-      SILOS.forEach(s=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selSilo===s?" selected":""); b.textContent = s; b.onclick = ()=>{ selSilo = s; renderModalSal(); }; sg.appendChild(b); });
-      const fg = document.getElementById("fracGrid"); fg.innerHTML = "";
-      FRACCIONES.forEach(f=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selFrac===f.key?" selected":""); b.textContent = f.label; b.disabled = !selSilo; b.onclick = ()=>{ if(!selSilo) return; selFrac = f.key; renderModalSal(); }; fg.appendChild(b); });
-      const sum = document.getElementById("saltSummary"); const btn = document.getElementById("saltConfirmBtn");
-      if(selSilo && selFrac){
-        const cap = CAPACIDAD_CAMION[jornada.camion] || 0; const tn = (cap * (FRACCION_VALOR[selFrac]||0)).toFixed(1);
-        sum.innerHTML = `Cargar <b>${selFrac==="1"?"1 (lleno)":selFrac}</b> en <b>${selSilo}</b> · ${tn} Tn<br><small>${jornada.camion} · ${jornada.camionero}</small>`;
-        btn.disabled = false;
-      }else{ sum.textContent = "Selecciona silo y fracción"; btn.disabled = true; }
-    }
+    function renderModalSal(){ const sg = document.getElementById("siloGrid"); sg.innerHTML = ""; SILOS.forEach(s=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selSilo===s?" selected":""); b.textContent = s; b.onclick = ()=>{ selSilo = s; renderModalSal(); }; sg.appendChild(b); }); const fg = document.getElementById("fracGrid"); fg.innerHTML = ""; FRACCIONES.forEach(f=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selFrac===f.key?" selected":""); b.textContent = f.label; b.disabled = !selSilo; b.onclick = ()=>{ if(!selSilo) return; selFrac = f.key; renderModalSal(); }; fg.appendChild(b); }); const sum = document.getElementById("saltSummary"); const btn = document.getElementById("saltConfirmBtn"); if(selSilo && selFrac){ const cap = CAPACIDAD_CAMION[jornada.camion] || 0; const tn = (cap * (FRACCION_VALOR[selFrac]||0)).toFixed(1); sum.innerHTML = `Cargar <b>${selFrac==="1"?"1 (lleno)":selFrac}</b> en <b>${selSilo}</b> · ${tn} Tn<br><small>${jornada.camion} · ${jornada.camionero}</small>`; btn.disabled = false; } else { sum.textContent = "Selecciona silo y fracción"; btn.disabled = true; } }
     document.getElementById("saltBtn").onclick = abrirModalSal;
     document.getElementById("saltCancelBtn").onclick = cerrarModalSal;
-    document.getElementById("saltConfirmBtn").onclick = async ()=>{
-      if(!selSilo || !selFrac || !jornada) return;
-      const now = new Date();
-      const registro = { kind:"carga_sal", time:now.toISOString(), silo:selSilo, fraccion:selFrac, camion:jornada.camion, camionero:jornada.camionero, lat:null, lon:null, acc:null };
-      navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:8000, maximumAge:5000});
-    };
-    async function finalizarCargaSal(registro){
-      await guardarRegistro(registro); await actualizarUIPendientes();
-      const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime();
-      saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio);
-      renderContadorSal(); cerrarModalSal();
-      toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`);
-      log(`Carga sal: ${registro.fraccion} en ${registro.silo}`);
-      intentarSincronizar();
-    }
+    document.getElementById("saltConfirmBtn").onclick = async ()=>{ if(!selSilo || !selFrac || !jornada) return; const now = new Date(); const registro = { kind:"carga_sal", time:now.toISOString(), silo:selSilo, fraccion:selFrac, camion:jornada.camion, camionero:jornada.camionero, lat:null, lon:null, acc:null }; navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:8000, maximumAge:5000}); };
+    async function finalizarCargaSal(registro){ await guardarRegistro(registro); await actualizarUIPendientes(); const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime(); saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio); renderContadorSal(); cerrarModalSal(); toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`); log(`Carga sal: ${registro.fraccion} en ${registro.silo}`); intentarSincronizar(); }
 
-    // ============ TOAST ============
     let toastTimer = null;
-    function toast(msg, color){
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.style.background = color || "rgba(52,199,89,.95)";
-      el.classList.add("show"); if(toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
-    }
+    function toast(msg, color){ const el = document.getElementById("toast"); el.textContent = msg; el.style.background = color || "rgba(52,199,89,.95)"; el.classList.add("show"); if(toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.remove("show"), 2200); }
 
-    // ============ EXPORTAR ============
-    async function obtenerDatosParaExportar(){
-      const registros = await obtenerTodos();
-      const startVal = document.getElementById('startDate').value; const endVal = document.getElementById('endDate').value;
-      const start = startVal? new Date(startVal).getTime():0; const end = endVal? new Date(endVal).getTime():Infinity;
-      return registros.filter(d=>{ const t = new Date(d.time).getTime(); return t>=start && t<=end; }).sort((a,b)=> new Date(a.time)-new Date(b.time));
-    }
-    document.getElementById('downloadCsvBtn').addEventListener('click', async ()=>{
-      const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
-      let csv = "timestamp,fecha,hora,kind,tempSuperficieIR,tempAmbienteIR,riesgoHielo,silo,fraccion,estado,nivel,tramo,problemaActivo,camion,camionero,lat,lon,gpsAccuracy,station\n";
-      datos.forEach(d=>{ const f = new Date(d.time); csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.tramo??""},${d.activo??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`; });
-      const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      log(`CSV exportado: ${datos.length} registros`);
-    });
-    document.getElementById('downloadGeoJsonBtn').addEventListener('click', async ()=>{
-      const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
-      const features = [];
-      datos.forEach(d=>{ features.push({ "type":"Feature", "geometry": (d.lat!==null && d.lon!==null) ? {"type":"Point","coordinates":[d.lon,d.lat]} : null, "properties":{ "timestamp":d.time, "kind":d.kind||"temperatura", "temp_superficie":d.tObj??null, "temp_ambiente":d.tAmb??null, "riesgo_hielo":d.riesgoHielo??null, "silo":d.silo??null, "fraccion":d.fraccion??null, "estado":d.estado??null, "nivel":d.nivel??null, "tramo":d.tramo??null, "problema_activo":d.activo??null, "camion":d.camion??null, "camionero":d.camionero??null, "precision_gps":d.acc??null } }); });
-      const geojson = {"type":"FeatureCollection","features":features.filter(f=>f.geometry)};
-      const blob = new Blob([JSON.stringify(geojson,null,2)],{type:"application/json"}); const url = URL.createObjectURL(blob);
-      const a=document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.geojson`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-      log(`GeoJSON exportado: ${datos.length} registros`);
-    });
+    async function obtenerDatosParaExportar(){ const registros = await obtenerTodos(); const startVal = document.getElementById('startDate').value; const endVal = document.getElementById('endDate').value; const start = startVal? new Date(startVal).getTime():0; const end = endVal? new Date(endVal).getTime():Infinity; return registros.filter(d=>{ const t = new Date(d.time).getTime(); return t>=start && t<=end; }).sort((a,b)=> new Date(a.time)-new Date(b.time)); }
+    document.getElementById('downloadCsvBtn').addEventListener('click', async ()=>{ const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas."); let csv = "timestamp,fecha,hora,kind,tempSuperficieIR,tempAmbienteIR,riesgoHielo,silo,fraccion,estado,nivel,tramo,problemaActivo,camion,camionero,lat,lon,gpsAccuracy,station\n"; datos.forEach(d=>{ const f = new Date(d.time); csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.tramo??""},${d.activo??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`; }); const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); log(`CSV exportado: ${datos.length} registros`); });
+    document.getElementById('downloadGeoJsonBtn').addEventListener('click', async ()=>{ const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas."); const features = []; datos.forEach(d=>{ features.push({ "type":"Feature", "geometry": (d.lat!==null && d.lon!==null) ? {"type":"Point","coordinates":[d.lon,d.lat]} : null, "properties":{ "timestamp":d.time, "kind":d.kind||"temperatura", "temp_superficie":d.tObj??null, "temp_ambiente":d.tAmb??null, "riesgo_hielo":d.riesgoHielo??null, "silo":d.silo??null, "fraccion":d.fraccion??null, "estado":d.estado??null, "nivel":d.nivel??null, "tramo":d.tramo??null, "problema_activo":d.activo??null, "camion":d.camion??null, "camionero":d.camionero??null, "precision_gps":d.acc??null } }); }); const geojson = {"type":"FeatureCollection","features":features.filter(f=>f.geometry)}; const blob = new Blob([JSON.stringify(geojson,null,2)],{type:"application/json"}); const url = URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.geojson`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); log(`GeoJSON exportado: ${datos.length} registros`); });
 
-    // ============ VISOR ============
-    function renderVisor(){
-      const v = document.getElementById('viewVisor');
-      v.innerHTML = `
-        <div class="temp-display">
-          <div class="temp-title">Firme (IR)</div>
-          <div><span id="valTempObj" class="temp-number cold">${tempObj!==null?tempObj.toFixed(1):'--'}</span><span class="temp-unit">°C</span></div>
-          <div id="iceBadge" class="ice-badge">⚠ RIESGO DE HIELO</div>
-        </div>
-      `;
-      actualizarPantalla();
-    }
+    function renderVisor(){ const v = document.getElementById('viewVisor'); v.innerHTML = `<div class="temp-display"><div class="temp-title">Firme (IR)</div><div><span id="valTempObj" class="temp-number cold">${tempObj!==null?tempObj.toFixed(1):'--'}</span><span class="temp-unit">°C</span></div><div id="iceBadge" class="ice-badge">⚠ RIESGO DE HIELO</div></div>`; actualizarPantalla(); }
+    function log(msg, cls=""){ const box = document.getElementById("logBox"); const div = document.createElement("div"); div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`; if(cls) div.className = cls; box.appendChild(div); box.scrollTop = box.scrollHeight; }
 
-    function log(msg, cls=""){
-      const box = document.getElementById("logBox");
-      const div = document.createElement("div");
-      div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
-      if(cls) div.className = cls;
-      box.appendChild(div); box.scrollTop = box.scrollHeight;
-    }
-
-    // ============ ARRANQUE ============
     async function iniciarAplicacion(){
       await initDB(); initMapa(); actualizarEstadoRed(); actualizarUIPendientes();
       cargarJornada(); cargarNivelTramo(); cargarTramo();
@@ -1250,25 +634,9 @@
       document.getElementById("msgBanner").onclick = confirmarMensaje;
       document.getElementById("startBtn").disabled = false;
       setBtUI(false, "Buscar sensor", false);
-
-      // Pedir geolocalización al arrancar
-      if(navigator.geolocation){
-        navigator.geolocation.getCurrentPosition(
-          (pos)=>{ log("GPS inicial OK"); },
-          (err)=>{ log("GPS inicial: " + err.message); },
-          {enableHighAccuracy:true, timeout:10000, maximumAge:5000}
-        );
-      }
-
-      // Arranque automático si hay jornada
-      if(jornada){
-        iniciarTodo();
-      }else{
-        abrirModalJornada();
-      }
-
-      iniciarPollSilos();
-      iniciarPollMensajes();
+      if(navigator.geolocation){ navigator.geolocation.getCurrentPosition((pos)=>{ log("GPS inicial OK"); }, (err)=>{ log("GPS inicial: " + err.message); }, {enableHighAccuracy:true, timeout:10000, maximumAge:5000}); }
+      if(jornada){ iniciarTodo(); } else { abrirModalJornada(); }
+      iniciarPollSilos(); iniciarPollMensajes();
       if(navigator.onLine) intentarSincronizar();
     }
     window.onload = ()=>{ iniciarPinGate(); };
