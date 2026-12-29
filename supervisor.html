@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Vialidad Invernal Pro — Supervisor</title>
@@ -177,7 +177,8 @@
     let map = null;
     let mapLayers = null;
     let pollTimer = null;
-    let supData = {};
+    let supData = Object.fromEntries(CAMIONES_LISTA.map(camion=>[camion,{camion}]));
+    let consultando=false;
     let firstFit = true;
     let debugLines = [];
     let mensajesPorCamion = {};
@@ -208,6 +209,29 @@
       if(debugLines.length > 80) debugLines.shift();
       const box = document.getElementById("debugBox");
       if(box) box.textContent = debugLines.join("\n");
+    }
+
+
+    // CSV anotado de InfluxDB: admite varias tablas y valores entrecomillados.
+    function influxRows(csv){
+      const rows=[]; let header=null, cells=[], value='', quoted=false;
+      function finishCell(){ cells.push(value); value=''; }
+      function finishRow(){
+        if(!cells.length && !value) return;
+        finishCell();
+        if(cells[0]?.startsWith('#')) { cells=[]; return; }
+        if(cells.includes('_value') && cells.includes('_field')) { header=cells; cells=[]; return; }
+        if(header && cells.length===header.length){ const r={}; header.forEach((k,i)=>{if(k) r[k]=cells[i];}); rows.push(r); }
+        cells=[];
+      }
+      for(let i=0;i<csv.length;i++){
+        const c=csv[i];
+        if(c==='"'){if(quoted && csv[i+1]==='"'){value+='"';i++;}else quoted=!quoted;}
+        else if(c===',' && !quoted) finishCell();
+        else if((c==='\n'||c==='\r') && !quoted){if(c==='\r'&&csv[i+1]==='\n')i++;finishRow();}
+        else value+=c;
+      }
+      finishRow(); return rows;
     }
 
     // ============ PIN ============
@@ -273,15 +297,20 @@
     // ============ QUERIES ============
     async function consultarTodo(){
       if(!navigator.onLine){ logDebug("Sin red"); return; }
+      if(consultando)return;
+      consultando=true;
       logDebug("Consultando...");
+      try{
       await consultarSilosYProblemas();
       await consultarNivelTramo();
       await consultarTramo();
       await consultarTemperatura();
+      await consultarGps();
       await consultarCargaSal();
       await cargarSalPorCamionHoy();
       await consultarMensajesYacks();
       renderTodo();
+      }finally{consultando=false;}
     }
 
     // silo_estado + problema: la query que ya funciona en los camiones
@@ -301,31 +330,18 @@
       }catch(err){ logDebug(`silo+problema excepción: ${err.message}`); }
     }
     function parsearSilosYProblemas(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0);
-      if(lines.length < 2){ logDebug("  CSV vacío"); return; }
-      const header = lines[0].split(",");
-      const idx = { camion:header.indexOf("camion"), kind:header.indexOf("kind"), valor:header.indexOf("_value"), silo:header.indexOf("silo"), time:header.indexOf("_time") };
-      if(idx.valor<0 || idx.camion<0 || idx.kind<0){ logDebug("  faltan columnas"); return; }
-      let filas = 0;
-      for(let i=1;i<lines.length;i++){
-        const cols = lines[i].split(",");
-        if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue;
-        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
-        const kind   = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
-        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        if(!camion) continue;
-        filas++;
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(!supData[camion]) supData[camion] = {camion};
-        const d = supData[camion];
-        if(kind === "silo_estado"){ d.siloEstado = valor; if(silo) d.siloEstadoSilo = silo; d.siloTs = ts; }
-        else if(kind === "problema"){ d.problema = (valor === "1" || valor === "true"); d.problemaTs = ts; }
+      let n=0;
+      for(const r of influxRows(csv)){
+        if(!CAMIONES_LISTA.includes(r.camion))continue;
+        const d=supData[r.camion],ts=Date.parse(r._time)||0; n++;
+        if(r.kind==='silo_estado' && r._field==='estado'){
+          if(ts>=(d.siloTs||0)){d.siloEstado=r._value;d.siloEstadoSilo=r.silo||'';d.siloTs=ts;}
+        }else if(r.kind==='problema' && r._field==='problemaActivo'){
+          if(ts>=(d.problemaTs||0)){d.problema=r._value==='1'||r._value==='true';d.problemaTs=ts;}
+        }
       }
-      logDebug(`  ${filas} filas procesadas`);
+      logDebug(`silo/problema: ${n} filas`);
     }
-
     // nivel_tramo: Field real = "nivel"
     async function consultarNivelTramo(){
       if(!navigator.onLine) return;
@@ -394,99 +410,53 @@
       }catch(err){ logDebug(`carga excepción: ${err.message}`); }
     }
 
-    function parsearGenerico(csv, tipo){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0);
-      if(lines.length < 2){ logDebug(`  ${tipo}: CSV vacío`); return; }
-      let idx = null;
-      let filas = 0;
-      for(let i=0;i<lines.length;i++){
-        const line = lines[i];
-        if(line.startsWith("#")) continue;
-        if(line.startsWith(",")){
-          const h = line.split(",");
-          idx = {
-            camion: h.indexOf("camion"),
-            field:  h.indexOf("_field"),
-            valor:  h.indexOf("_value"),
-            time:   h.indexOf("_time"),
-            silo:   h.indexOf("silo"),
-            nivel:  h.indexOf("nivel"),
-            tramo:  h.indexOf("tramo"),
-            camionero: h.indexOf("camionero")
-          };
-          continue;
-        }
-        if(!idx || idx.camion<0 || idx.valor<0) continue;
-        const cols = line.split(",");
-        if(cols.length <= Math.max(idx.camion, idx.valor)) continue;
-        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
-        if(!camion) continue;
-        filas++;
-        const field  = idx.field>=0 ? cols[idx.field] : "";
-        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
-        const nivel  = idx.nivel>=0 ? (cols[idx.nivel]?.replace(/^"|"$/g,"") || "") : "";
-        const tramo  = idx.tramo>=0 ? (cols[idx.tramo]?.replace(/^"|"$/g,"") || "") : "";
-        const camionero = idx.camionero>=0 ? (cols[idx.camionero]?.replace(/^"|"$/g,"") || "") : "";
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(!supData[camion]) supData[camion] = {camion};
-        const d = supData[camion];
-        if(camionero) d.camionero = camionero;
-        if(tipo === "nivel"){ d.nivel = nivel || valor; }
-        else if(tipo === "tramo"){ d.tramo = tramo || valor; }
-        else if(tipo === "temperatura"){
-          if(field === "lat") d.lat = parseFloat(valor);
-          if(field === "lon") d.lon = parseFloat(valor);
-          if(field === "tempSuperficieIR") d.tObj = parseFloat(valor);
-          if(field === "riesgoHielo") d.riesgoHielo = (valor === "1" || valor === "true");
-          d.ts = Math.max(d.ts||0, ts);
-        }else if(tipo === "carga"){
-          d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts);
-          if(silo) d.ultimaCargaSilo = silo;
+    function parsearGenerico(csv,tipo){
+      let n=0;
+      for(const r of influxRows(csv)){
+        if(!CAMIONES_LISTA.includes(r.camion))continue;
+        const d=supData[r.camion], ts=Date.parse(r._time)||0, val=r._value; n++;
+        if(r.camionero)d.camionero=r.camionero;
+        if(tipo==='nivel'){d.nivel=val;}
+        else if(tipo==='tramo'){d.tramo=val;}
+        else if(tipo==='temperatura'||tipo==='gps'){
+          if(r._field==='lat'&&Number.isFinite(Number(val))){d.lat=Number(val);d.latTs=ts;}
+          if(r._field==='lon'&&Number.isFinite(Number(val))){d.lon=Number(val);d.lonTs=ts;}
+          if(r._field==='tempSuperficieIR')d.tObj=Number(val);
+          if(r._field==='riesgoHielo')d.riesgoHielo=val==='1'||val==='true';
+          if(r._field==='lat'||r._field==='lon')d.ts=Math.max(d.ts||0,ts);
+        }else if(tipo==='carga'){
+          d.ultimaCargaTs=Math.max(d.ultimaCargaTs||0,ts);
+          if(r.silo)d.ultimaCargaSilo=r.silo.replaceAll('_',' ');
         }
       }
-      logDebug(`  ${tipo}: ${filas} filas`);
+      logDebug(`${tipo}: ${n} filas`);
     }
-
+    async function consultarGps(){
+      try{
+        const flux=`from(bucket:"${INFLUX_BUCKET}") |> range(start: -24h) |> filter(fn:(r)=>r._measurement=="${MEASUREMENT}" and (r._field=="lat" or r._field=="lon")) |> group(columns:["camion","_field"]) |> last()`;
+        const res=await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{method:'POST',headers:{Authorization:`Token ${INFLUX_TOKEN}`,'Content-Type':'application/vnd.flux',Accept:'application/csv'},body:flux});
+        logDebug(`GPS → ${res.status}`);
+        if(res.ok)parsearGenerico(await res.text(),'gps');
+        else logDebug((await res.text()).slice(0,250));
+      }catch(e){logDebug(`GPS: ${e.message}`);}
+    }
     async function cargarSalPorCamionHoy(){
       try{
-        const hoy = new Date(); hoy.setHours(0,0,0,0);
-        const startIso = hoy.toISOString();
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: ${startIso}) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal" and r._field=="fraccion") |> keep(columns:["_time","camion","_value"])`;
-        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
-          method:"POST",
-          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
-          body: flux
-        });
-        logDebug(`salHoy → ${res.status}`);
-        if(!res.ok) return;
-        const csv = await res.text();
-        const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-        let iCam = -1, iVal = -1;
-        const total = {};
-        for(let i=0;i<lines.length;i++){
-          const line = lines[i];
-          if(line.startsWith("#")) continue;
-          if(line.startsWith(",")){
-            const h = line.split(",");
-            iCam = h.indexOf("camion"); iVal = h.indexOf("_value");
-            continue;
-          }
-          if(iCam<0 || iVal<0) continue;
-          const cols = line.split(",");
-          if(cols.length <= Math.max(iCam,iVal)) continue;
-          const cam = cols[iCam]?.replace(/^"|"$/g,"") || "";
-          const frac = cols[iVal]?.replace(/^"|"$/g,"") || "";
-          if(!cam) continue;
-          const cap = CAPACIDAD_CAMION[cam] || 0;
-          const val = FRACCION_VALOR[frac] || 0;
-          total[cam] = (total[cam]||0) + cap*val;
+        const hoy=new Date();hoy.setHours(0,0,0,0);
+        const flux=`from(bucket:"${INFLUX_BUCKET}") |> range(start: ${hoy.toISOString()}) |> filter(fn:(r)=>r._measurement=="${MEASUREMENT}" and (r.kind=="carga_sal" or r.kind=="carga_sal_anulada")) |> filter(fn:(r)=>r._field=="fraccion" or r._field=="timeOriginal")`;
+        const res=await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{method:'POST',headers:{Authorization:`Token ${INFLUX_TOKEN}`,'Content-Type':'application/vnd.flux',Accept:'application/csv'},body:flux});
+        logDebug(`salHoy → ${res.status}`);if(!res.ok)return;
+        const cargas=[], anuladas=new Set();
+        for(const r of influxRows(await res.text())){
+          if(r.kind==='carga_sal_anulada'&&r._field==='timeOriginal')anuladas.add(r.camion+'|'+Date.parse(r._value));
+          if(r.kind==='carga_sal'&&r._field==='fraccion')cargas.push(r);
         }
-        Object.entries(total).forEach(([cam,tn])=>{ if(!supData[cam]) supData[cam] = {camion:cam}; supData[cam].salTn = tn; });
-      }catch{}
+        for(const cam of CAMIONES_LISTA)supData[cam].salTn=0;
+        for(const r of cargas){if(!supData[r.camion]||anuladas.has(r.camion+'|'+Date.parse(r._time)))continue;
+          supData[r.camion].salTn+=(CAPACIDAD_CAMION[r.camion]||0)*(FRACCION_VALOR[r._value]||0);
+        }
+      }catch(e){logDebug(`salHoy: ${e.message}`);}
     }
-
     // ============ MENSAJES ============
     async function consultarMensajesYacks(){
       try{
@@ -506,40 +476,25 @@
       }catch(err){ logDebug(`mensajes excepción: ${err.message}`); }
     }
     function parsearMensajesCsv(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      let idx = null;
-      const mensajes = {}; const acks = new Set();
-      for(let i=0;i<lines.length;i++){
-        const line = lines[i];
-        if(line.startsWith("#")) continue;
-        if(line.startsWith(",")){
-          const h = line.split(",");
-          idx = { destino:h.indexOf("destino"), kind:h.indexOf("kind"), field:h.indexOf("_field"), valor:h.indexOf("_value"), time:h.indexOf("_time") };
-          continue;
-        }
-        if(!idx || idx.destino<0 || idx.kind<0 || idx.valor<0) continue;
-        const cols = line.split(",");
-        if(cols.length <= Math.max(idx.destino, idx.kind, idx.valor)) continue;
-        const destino = cols[idx.destino]?.replace(/^"|"$/g,"") || "";
-        const kind = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
-        const field = idx.field>=0 ? cols[idx.field] : "";
-        const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        if(!destino) continue;
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(kind === "mensaje"){
-          if(!mensajes[ts]) mensajes[ts] = {msgId:ts, destino, texto:"", ts};
-          if(field === "texto") mensajes[ts].texto = valor;
-        }else if(kind === "mensaje_ack"){
-          if(field === "msgId") acks.add(parseInt(valor));
-        }
+      const mensajes=new Map(),acks=new Set();
+      for(const r of influxRows(csv)){
+        const ts=Date.parse(r._time);if(!Number.isFinite(ts))continue;
+        if(r.kind==='mensaje'){
+          const key=r.destino+'|'+ts;
+          if(!mensajes.has(key))mensajes.set(key,{msgId:ts,destino:r.destino,ts,texto:''});
+          const m=mensajes.get(key);
+          if(r._field==='texto')m.texto=r._value;
+          if(r._field==='msgId')m.msgId=Number(r._value);
+        }else if(r.kind==='mensaje_ack'&&r._field==='msgId')acks.add(Number(r._value));
       }
-      const porCamion = {};
-      Object.values(mensajes).forEach(m=>{ m.ack = acks.has(m.msgId); if(!porCamion[m.destino]) porCamion[m.destino] = []; porCamion[m.destino].push(m); });
-      Object.keys(porCamion).forEach(cam=>{ porCamion[cam].sort((a,b)=> a.ts - b.ts); porCamion[cam] = porCamion[cam].slice(-3); });
-      mensajesPorCamion = porCamion;
+      const porCamion={};
+      for(const m of mensajes.values()){
+        if(!m.texto)continue;m.ack=acks.has(m.msgId);
+        (porCamion[m.destino]??=[]).push(m);
+      }
+      for(const cam of Object.keys(porCamion))porCamion[cam]=porCamion[cam].sort((a,b)=>a.ts-b.ts).slice(-3);
+      mensajesPorCamion=porCamion;
     }
-
     function abrirModalMensaje(camion){
       msgCamionSel = camion || null;
       document.getElementById("msgText").value = "";
@@ -577,7 +532,7 @@
     async function escribirInfluxMensaje(reg){
       try{
         const tags = [`station=${MEASUREMENT}`,`kind=mensaje`,`destino=${reg.destino}`];
-        const fields = [`msgId=${reg.msgId}`, `texto="${reg.texto.replace(/"/g,"'")}"`, `leido=${reg.leido}`];
+        const fields = [`msgId=${reg.msgId}`, `texto="${reg.texto.replace(/\\/g,"\\\\").replace(/"/g,"\\\"").replace(/\n/g," ")}"`, `leido=${reg.leido}`];
         const ts = reg.msgId * 1e6;
         const line = `${MEASUREMENT},${tags.join(",")} ${fields.join(",")} ${ts}`;
         const res = await fetch(`${INFLUX_URL}/api/v2/write?org=${INFLUX_ORG}&bucket=${INFLUX_BUCKET}&precision=ns`,{
@@ -604,9 +559,9 @@
           const nivel = d.nivel || "ninguno";
           const nivelColor = NIVEL_COLOR[nivel] || "#888";
           let estado = "normal", estadoTxt = "Normal";
-          if(d.problema){ estado = "problema"; estadoTxt = "⚠ Avería"; }
-          else if(d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
-          else if(d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
+          if(d.problema && ahora-(d.problemaTs||0)<180000){ estado = "problema"; estadoTxt = "⚠ Avería"; }
+          else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
+          else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
 
           const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
           const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
@@ -647,9 +602,9 @@
       const banners = document.getElementById("siloBanners");
       const items = [];
       entradas.forEach(d=>{
-        if(d.problema) items.push({camion:d.camion, estado:"problema"});
-        if(d.siloEstado === "cargando") items.push({camion:d.camion, estado:"cargando", silo:d.siloEstadoSilo});
-        else if(d.siloEstado === "saliendo") items.push({camion:d.camion, estado:"saliendo", silo:d.siloEstadoSilo});
+        if(d.problema && ahora-(d.problemaTs||0)<180000) items.push({camion:d.camion, estado:"problema"});
+        if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "cargando") items.push({camion:d.camion, estado:"cargando", silo:d.siloEstadoSilo});
+        else if(ahora-(d.siloTs||0)<180000 && d.siloEstado === "saliendo") items.push({camion:d.camion, estado:"saliendo", silo:d.siloEstadoSilo});
       });
       const orden = {problema:0, cargando:1, saliendo:2};
       items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
@@ -672,7 +627,7 @@
       const latlngs = [];
       const tramosMostrados = {};
       entradas.forEach(d=>{
-        if(d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
+        if(!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||Math.abs(d.lat)>90||Math.abs(d.lon)>180||!d.latTs||!d.lonTs||Math.abs(d.latTs-d.lonTs)>120000) return;
         const ll = [d.lat, d.lon]; latlngs.push(ll);
         const nivelColor = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
         let tempColor = "#888";

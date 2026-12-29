@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Vialidad Invernal Pro</title>
@@ -326,6 +326,7 @@
     const INFLUX_BUCKET = "Externo";
     const MEASUREMENT   = "VialidadInvernal";
     const STATION       = "VialidadInvernal";
+    const BLE_DEVICE_NAME = "SensorMovil";
     const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
     const PIN_ACCESO = "9911";
@@ -387,6 +388,29 @@
     let mensajesPendientes = [];
     let msgMostradoId = null;
 
+
+    // CSV anotado de InfluxDB: admite varias tablas y valores entrecomillados.
+    function influxRows(csv){
+      const rows=[]; let header=null, cells=[], value='', quoted=false;
+      function finishCell(){ cells.push(value); value=''; }
+      function finishRow(){
+        if(!cells.length && !value) return;
+        finishCell();
+        if(cells[0]?.startsWith('#')) { cells=[]; return; }
+        if(cells.includes('_value') && cells.includes('_field')) { header=cells; cells=[]; return; }
+        if(header && cells.length===header.length){ const r={}; header.forEach((k,i)=>{if(k) r[k]=cells[i];}); rows.push(r); }
+        cells=[];
+      }
+      for(let i=0;i<csv.length;i++){
+        const c=csv[i];
+        if(c==='"'){if(quoted && csv[i+1]==='"'){value+='"';i++;}else quoted=!quoted;}
+        else if(c===',' && !quoted) finishCell();
+        else if((c==='\n'||c==='\r') && !quoted){if(c==='\r'&&csv[i+1]==='\n')i++;finishRow();}
+        else value+=c;
+      }
+      finishRow(); return rows;
+    }
+
     function initDB(){ return new Promise((resolve,reject)=>{ const req = indexedDB.open(DB_NAME,1); req.onupgradeneeded = (e)=>{ const d = e.target.result; if(!d.objectStoreNames.contains(STORE_NAME)){ d.createObjectStore(STORE_NAME,{keyPath:"id",autoIncrement:true}); } }; req.onsuccess = (e)=>{ db = e.target.result; resolve(); }; req.onerror = (e)=> reject(e.target.error); }); }
     function guardarRegistro(reg){ return new Promise((res,rej)=>{ const tx = db.transaction(STORE_NAME,"readwrite"); const r = tx.objectStore(STORE_NAME).add(reg); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
     function obtenerTodos(){ return new Promise((res,rej)=>{ const r = db.transaction(STORE_NAME,"readonly").objectStore(STORE_NAME).getAll(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
@@ -433,17 +457,31 @@
     function toggleProblema(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } problemaActivo = !problemaActivo; const btn = document.getElementById("problemaBtn"); if(btn) btn.classList.toggle("activo", problemaActivo); publicarProblema(problemaActivo); problemaUltimoRefresco = Date.now(); if(problemaActivo){ iniciarProblemaTimer(); toast("Problema marcado", "#ff3b30"); } else { detenerProblemaTimer(); toast("Problema desmarcado", "#888"); } renderBanners(); }
 
     function toneladasDeCarga(carga){ const cap = CAPACIDAD_CAMION[carga.camion] || 0; const frac = FRACCION_VALOR[carga.fraccion] || 0; return cap * frac; }
-    async function refrescarContadorSal(){ if(!jornada){ saltToday = []; renderContadorSal(); return; } const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime(); saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio); renderContadorSal(); }
+    async function refrescarContadorSal(){
+      if(!jornada){saltToday=[];renderContadorSal();return;}
+      const todos=await obtenerTodos();
+      const ledger=JSON.parse(localStorage.getItem('salLedgerV2')||'[]');
+      const merged=new Map();
+      [...ledger,...todos.filter(d=>d.kind==='carga_sal')].forEach(d=>merged.set(d.time+'|'+d.camion,d));
+      const inicio=new Date(jornada.inicioISO).getTime();
+      saltToday=[...merged.values()].filter(d=>d.kind==='carga_sal'&&d.camion===jornada.camion&&new Date(d.time).getTime()>=inicio);
+      renderContadorSal();
+    }
+    function guardarLedgerSal(){
+      const old=JSON.parse(localStorage.getItem('salLedgerV2')||'[]');
+      const merged=new Map(); [...old,...saltToday].forEach(d=>merged.set(d.time+'|'+d.camion,d));
+      localStorage.setItem('salLedgerV2',JSON.stringify([...merged.values()].slice(-2000)));
+    }
     function renderContadorSal(){ const totalEl = document.getElementById("saltTotal"); if(!totalEl) return; const totalTn = saltToday.reduce((acc,s)=> acc + toneladasDeCarga(s), 0); totalEl.textContent = totalTn.toFixed(1); }
 
     function abrirModalEditarSal(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); return; } renderSaltList(); document.getElementById("saltEditModal").classList.add("open"); }
     function cerrarModalEditarSal(){ document.getElementById("saltEditModal").classList.remove("open"); }
-    function renderSaltList(){ const cont = document.getElementById("saltList"); if(!cont) return; if(saltToday.length === 0){ cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`; return; } const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time)); cont.innerHTML = lista.map(s=>{ const f = new Date(s.time); const tn = toneladasDeCarga(s).toFixed(1); return `<div class="salt-item"><div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br><small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div><button class="del-btn" data-id="${s.id}">✕</button></div>`; }).join(""); cont.querySelectorAll(".del-btn").forEach(b=>{ b.onclick = ()=> borrarCargaSal(parseInt(b.dataset.id)); }); }
-    async function borrarCargaSal(id){ const carga = saltToday.find(s=> s.id === id); if(!carga) return; if(!confirm(`¿Anular la carga de ${carga.fraccion} en ${carga.silo}?`)) return; try{ await borrarRegistro(id); }catch{} const anulacion = { kind:"carga_sal_anulada", time:new Date().toISOString(), timeOriginal:carga.time, silo:carga.silo, fraccion:carga.fraccion, camion:carga.camion, camionero:carga.camionero, lat:carga.lat??null, lon:carga.lon??null, acc:carga.acc??null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(anulacion); if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); } } else { await guardarRegistro(anulacion); await actualizarUIPendientes(); } }catch{ await guardarRegistro(anulacion); await actualizarUIPendientes(); } saltToday = saltToday.filter(s=> s.id !== id); renderContadorSal(); renderSaltList(); toast(`Carga anulada: ${carga.fraccion} · ${carga.silo}`, "#ff9500"); log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`); }
+    function renderSaltList(){ const cont = document.getElementById("saltList"); if(!cont) return; if(saltToday.length === 0){ cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`; return; } const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time)); cont.innerHTML = lista.map(s=>{ const f = new Date(s.time); const tn = toneladasDeCarga(s).toFixed(1); return `<div class="salt-item"><div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br><small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div><button class="del-btn" data-id="${s.id??''}" data-time="${s.time}">✕</button></div>`; }).join(""); cont.querySelectorAll(".del-btn").forEach(b=>{ b.onclick = ()=> borrarCargaSal(b.dataset.time); }); }
+    async function borrarCargaSal(id){ const carga = saltToday.find(s=> s.time === id); if(!carga) return; if(!confirm(`¿Anular la carga de ${carga.fraccion} en ${carga.silo}?`)) return; try{ if(carga.id!==undefined) await borrarRegistro(carga.id); }catch{} const anulacion = { kind:"carga_sal_anulada", time:new Date().toISOString(), timeOriginal:carga.time, silo:carga.silo, fraccion:carga.fraccion, camion:carga.camion, camionero:carga.camionero, lat:carga.lat??null, lon:carga.lon??null, acc:carga.acc??null }; try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(anulacion); if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); } } else { await guardarRegistro(anulacion); await actualizarUIPendientes(); } }catch{ await guardarRegistro(anulacion); await actualizarUIPendientes(); } saltToday = saltToday.filter(s=> s.time !== carga.time); const ledger=JSON.parse(localStorage.getItem("salLedgerV2")||"[]").filter(s=>s.time!==carga.time || s.camion!==carga.camion); localStorage.setItem("salLedgerV2",JSON.stringify(ledger)); renderContadorSal(); renderSaltList(); toast(`Carga anulada: ${carga.fraccion} · ${carga.silo}`, "#ff9500"); log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`); }
 
     function setBtUI(connected, text, showDisconnect){ const dot = document.getElementById("statusDot"); if(connected) dot.classList.add('connected'); else dot.classList.remove('connected'); document.getElementById("connectBtn").textContent = text || (connected ? "Conectado" : "Buscar sensor"); document.getElementById("connectBtn").disabled = connected; document.getElementById("disconnectBtn").style.display = showDisconnect ? "block" : "none"; }
     async function conectarDispositivo(esReconexion=false){ if(!device) return; try{ if(!esReconexion) log("Conectando al dispositivo..."); else log("Intentando reconectar..."); if(device.gatt.connected){ log("Ya conectado"); return; } const server = await device.gatt.connect(); log(`GATT conectado. Buscando servicio ${SERVICE_UUID}...`); const service = await server.getPrimaryService(SERVICE_UUID); log("Servicio encontrado. Buscando característica..."); characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID); log("Característica encontrada. Suscribiendo a notificaciones..."); await characteristic.startNotifications(); characteristic.addEventListener("characteristicvaluechanged",(e)=>{ const raw = new TextDecoder().decode(e.target.value); log(`BLE dato: ${raw}`); try{ const data = JSON.parse(raw); if(typeof data.tObj==="number") tempObj = data.tObj; if(typeof data.tAmb==="number") tempAmb = data.tAmb; actualizarPantalla(); }catch{ const t = parseFloat(raw); if(!isNaN(t)){ tempObj = t; actualizarPantalla(); } } }); setBtUI(true, "Conectado", true); if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; } log("✔ Sensor conectado y suscrito"); toast("Sensor conectado", "#34c759"); }catch(err){ log("Error conexión: " + err.message); if(!esReconexion){ setBtUI(false, "Buscar sensor", false); toast("Error al conectar: " + err.message, "#ff3b30"); } } }
-    async function buscarDispositivo(){ if(!navigator.bluetooth){ alert("Web Bluetooth no está disponible en este navegador.\nUsa Chrome/Edge en Android. En iOS usa Bluefy."); return; } try{ log("Abriendo selector de Bluetooth..."); let deviceLocal; try{ deviceLocal = await navigator.bluetooth.requestDevice({ filters:[{name:STATION}], optionalServices:[SERVICE_UUID] }); }catch(err){ log("Filtro por nombre falló: " + err.message + ". Probando con todos los dispositivos..."); deviceLocal = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SERVICE_UUID] }); } device = deviceLocal; const nombre = device.name || "(sin nombre)"; log(`Dispositivo elegido: ${nombre} (id=${device.id})`); device.addEventListener("gattserverdisconnected", ()=>{ log("Sensor desconectado. La app sigue funcionando sin temperatura."); setBtUI(false, "Reconectar", false); if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000); }); await conectarDispositivo(false); }catch(err){ log("Búsqueda cancelada/error: " + err.message); if(err && err.name !== "NotFoundError"){ toast("No se pudo seleccionar el dispositivo", "#ff9500"); } } }
+    async function buscarDispositivo(){ if(!navigator.bluetooth){ alert("Web Bluetooth no está disponible en este navegador.\nUsa Chrome/Edge en Android. En iOS usa Bluefy."); return; } try{ log("Abriendo selector de Bluetooth..."); let deviceLocal; try{ deviceLocal = await navigator.bluetooth.requestDevice({ filters:[{name:BLE_DEVICE_NAME}], optionalServices:[SERVICE_UUID] }); }catch(err){ log("Filtro por nombre falló: " + err.message + ". Probando con todos los dispositivos..."); deviceLocal = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SERVICE_UUID] }); } device = deviceLocal; const nombre = device.name || "(sin nombre)"; log(`Dispositivo elegido: ${nombre} (id=${device.id})`); device.addEventListener("gattserverdisconnected", ()=>{ log("Sensor desconectado. La app sigue funcionando sin temperatura."); setBtUI(false, "Reconectar", false); if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000); }); await conectarDispositivo(false); }catch(err){ log("Búsqueda cancelada/error: " + err.message); if(err && err.name !== "NotFoundError"){ toast("No se pudo seleccionar el dispositivo", "#ff9500"); } } }
     document.getElementById("connectBtn").addEventListener("click", buscarDispositivo);
     document.getElementById("disconnectBtn").addEventListener("click", ()=>{ try{ if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; } if(device && device.gatt.connected) device.gatt.disconnect(); }catch{} characteristic = null; setBtUI(false, "Buscar sensor", false); log("Sensor desconectado manualmente"); });
 
@@ -453,7 +491,7 @@
     async function capturarYGuardar(){ if(!jornada) return; const guardarCon = async (lat, lon, acc) => { const now = new Date(); const registro = { kind:"temperatura", time: now.toISOString(), tObj: tempObj, tAmb: tempAmb, riesgoHielo: riesgoHielo ? 1 : 0, camion: jornada.camion, camionero: jornada.camionero, lat: lat, lon: lon, acc: acc }; await guardarRegistro(registro); await actualizarUIPendientes(); mapHistory.push(registro); actualizarMapaVisual(); const tStr = tempObj!==null ? tempObj.toFixed(1)+"°C" : "sin temp"; log(`Captura guardada (${tStr})${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`); }; navigator.geolocation.getCurrentPosition( (pos)=>{ const gps = pos.coords; lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:Date.now()}; guardarCon(gps.latitude, gps.longitude, gps.accuracy); }, (err)=>{ log("Error GPS: " + err.message); if(lastKnownPos && (Date.now() - lastKnownPos.time < 5*60*1000)){ guardarCon(lastKnownPos.lat, lastKnownPos.lon, lastKnownPos.acc); } else { guardarCon(null, null, null); } }, {enableHighAccuracy:true, timeout:12000, maximumAge:5000} ); }
 
     function distanciaMetros(lat1,lon1,lat2,lon2){ const R=6371000, toRad=x=>x*Math.PI/180; const dLat=toRad(lat2-lat1), dLon=toRad(lon2-lon1); const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2; return 2*R*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); }
-    function siloMasCercano(lat,lon){ let best=null, bestD=Infinity; SILOS_GEO.forEach(s=>{ const d = distanciaMetros(lat,lon,s.lat,s.lon); if(d < bestD){ bestD=d; best=s; } }); return {silo:best, dist:bestD}; }
+    function siloMasCercano(lat,lon){ if(new Set(SILOS_GEO.map(s=>`${s.lat},${s.lon}`)).size < SILOS_GEO.length) return {silo:null,dist:Infinity}; let best=null, bestD=Infinity; SILOS_GEO.forEach(s=>{ const d = distanciaMetros(lat,lon,s.lat,s.lon); if(d < bestD){ bestD=d; best=s; } }); return {silo:best, dist:bestD}; }
     function iniciarGpsWatch(){ if(gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = navigator.geolocation.watchPosition((pos)=>{ const gps = pos.coords; const now = Date.now(); const speed = (typeof gps.speed==="number" && !isNaN(gps.speed)) ? gps.speed*3.6 : null; lastGpsSpeedKmh = speed; lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now}; evaluarGeocerca(gps.latitude, gps.longitude, speed, now); }, (err)=>{ log("watch GPS error: " + err.message); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000}); }
     function detenerGpsWatch(){ if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; } }
     function evaluarGeocerca(lat, lon, speedKmh, now){ if(!jornada) return; const {silo, dist} = siloMasCercano(lat, lon); const dentro = silo && dist <= SILO_RADIO_M; if(siloState.saliendoHasta && now > siloState.saliendoHasta){ siloState.saliendoHasta = 0; siloState.saliendoSilo = null; publicarEstadoSilo("normal", null, lat, lon); renderBanners(); } if(!dentro){ if(siloState.cargando){ siloState.cargando = false; siloState.saliendoHasta = now + SILO_SALIENDO_MS; siloState.saliendoSilo = siloState.dentroDe; publicarEstadoSilo("saliendo", siloState.dentroDe, lat, lon); renderBanners(); } siloState.dentroDe = null; siloState.inicioParada = null; siloState.refPos = null; return; } if(siloState.dentroDe !== silo.nombre){ siloState.dentroDe = silo.nombre; siloState.inicioParada = null; siloState.refPos = null; siloState.cargando = false; } const parado = (speedKmh !== null ? speedKmh < SILO_VELOCIDAD_MAX_KMH : true); if(!parado){ siloState.inicioParada = null; siloState.refPos = null; return; } if(!siloState.inicioParada){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; } const desp = distanciaMetros(siloState.refPos.lat, siloState.refPos.lon, lat, lon); if(desp > SILO_DESPLAZAMIENTO_MAX_M){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; } if(now - siloState.inicioParada >= SILO_PARADA_MS){ if(!siloState.cargando){ siloState.cargando = true; siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon); renderBanners(); } else if(now - siloState.ultimoRefresco >= SILO_REFRESCO_MS){ siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon); } } }
@@ -516,37 +554,16 @@
       }catch(err){ log(`Mensajes excepción: ${err.message}`); }
     }
     function parsearMensajesCamion(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0);
-      if(lines.length < 2) return;
-      let idx = null;
-      const porTs = {}; // key: timestamp ms
-      for(let i=0;i<lines.length;i++){
-        const line = lines[i];
-        if(line.startsWith("#")) continue;
-        if(line.startsWith(",")){
-          const h = line.split(",").map(s=>s.trim());
-          idx = { field: h.indexOf("_field"), valor: h.indexOf("_value"), time: h.indexOf("_time") };
-          continue;
-        }
-        if(!idx || idx.valor<0) continue;
-        const cols = line.split(",");
-        if(cols.length <= idx.valor) continue;
-        const field = idx.field>=0 ? (cols[idx.field]?.replace(/^"|"$/g,"") || "") : "";
-        const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? (cols[idx.time]?.replace(/^"|"$/g,"") || "") : "";
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(!porTs[ts]) porTs[ts] = { msgId: ts, texto: "", ts };
-        if(field === "texto") porTs[ts].texto = valor;
-        if(field === "msgId"){ const parsed = parseInt(valor,10); if(!isNaN(parsed)) porTs[ts].msgId = parsed; }
+      const porTs=new Map();
+      for(const r of influxRows(csv)){
+        const ts=Date.parse(r._time); if(!Number.isFinite(ts))continue;
+        if(!porTs.has(ts))porTs.set(ts,{msgId:ts,ts,texto:''});
+        const m=porTs.get(ts);
+        if(r._field==='texto')m.texto=r._value;
+        if(r._field==='msgId' && Number.isFinite(Number(r._value)))m.msgId=Number(r._value);
       }
-      const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
-      const pendientes = Object.values(porTs)
-        .filter(m => m.texto && m.texto.trim().length > 0)
-        .filter(m => !confirmados.includes(m.msgId) && !confirmados.includes(m.ts))
-        .sort((a,b)=> a.ts - b.ts);
-      // Si el último mensaje fue confirmado por msgId pero el timestamp difiere mínimamente, lo filtramos también
-      const ultConfirmados = confirmados.map(n=> Number(n));
-      mensajesPendientes = pendientes.filter(m => !ultConfirmados.some(c => Math.abs(c - m.ts) < 5000));
+      const confirmados=new Set(JSON.parse(localStorage.getItem('msgsConfirmados')||'[]').map(Number));
+      mensajesPendientes=[...porTs.values()].filter(m=>m.texto && !confirmados.has(m.msgId)).sort((a,b)=>a.ts-b.ts);
     }
     function renderMsgBanner(){
       const banner = document.getElementById("msgBanner");
@@ -572,7 +589,7 @@
       renderMsgBanner();
       if(jornada){
         const reg = { kind:"mensaje_ack", time:new Date().toISOString(), msgId:id, destino:jornada.camion, camion:jornada.camion, camionero:jornada.camionero };
-        try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Mensaje ${id} confirmado`); return; } } }catch{}
+        try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Mensaje ${id} confirmado`); toast("Mensaje confirmado 👍", "#34c759"); return; } } }catch{}
         await guardarRegistro(reg); await actualizarUIPendientes(); log(`Mensaje ${id} confirmado (encolado)`);
       }
       toast("Mensaje confirmado 👍", "#34c759");
@@ -604,7 +621,7 @@
     document.getElementById("saltBtn").onclick = abrirModalSal;
     document.getElementById("saltCancelBtn").onclick = cerrarModalSal;
     document.getElementById("saltConfirmBtn").onclick = async ()=>{ if(!selSilo || !selFrac || !jornada) return; const now = new Date(); const registro = { kind:"carga_sal", time:now.toISOString(), silo:selSilo, fraccion:selFrac, camion:jornada.camion, camionero:jornada.camionero, lat:null, lon:null, acc:null }; navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:8000, maximumAge:5000}); };
-    async function finalizarCargaSal(registro){ await guardarRegistro(registro); await actualizarUIPendientes(); const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime(); saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio); renderContadorSal(); cerrarModalSal(); toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`); log(`Carga sal: ${registro.fraccion} en ${registro.silo}`); intentarSincronizar(); }
+    async function finalizarCargaSal(registro){ await guardarRegistro(registro); await actualizarUIPendientes(); await refrescarContadorSal(); guardarLedgerSal(); cerrarModalSal(); toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`); log(`Carga sal: ${registro.fraccion} en ${registro.silo}`); intentarSincronizar(); }
 
     let toastTimer = null;
     function toast(msg, color){ const el = document.getElementById("toast"); el.textContent = msg; el.style.background = color || "rgba(52,199,89,.95)"; el.classList.add("show"); if(toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(()=> el.classList.remove("show"), 2200); }
