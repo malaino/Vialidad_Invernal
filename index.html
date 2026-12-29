@@ -25,7 +25,6 @@
     .status-text{font-size:.8rem;color:var(--text-muted)}
 
     #viewVisor{position:absolute;top:60px;bottom:0;left:0;right:0;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow-y:auto;padding:140px 16px 120px}
-
     .temp-display{text-align:center;margin:1rem 0}
     .temp-title{font-size:1.5rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:3px}
     .temp-number{font-size:8rem;font-weight:800;line-height:1;text-shadow:0 0 20px rgba(255,255,255,.1);transition:color .5s}
@@ -33,7 +32,6 @@
     .cold{color:var(--cold);text-shadow:0 0 30px rgba(0,229,255,.3)}
     .ok{color:var(--success);text-shadow:0 0 30px rgba(52,199,89,.3)}
     .hot{color:var(--hot);text-shadow:0 0 30px rgba(255,59,48,.3)}
-
     .ice-badge{display:none;margin-top:10px;padding:10px 18px;border-radius:999px;background:var(--ice-bg);border:1px solid var(--ice-border);color:var(--ice);font-weight:700;letter-spacing:1px;font-size:1rem;text-align:center}
     .ice-badge.show{display:inline-block;animation:pulse 1.6s infinite}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
@@ -273,7 +271,7 @@
         <button id="closeJornadaBtn" class="btn btn-danger" style="background:none;border:1px solid var(--danger);color:var(--danger)">Cerrar jornada</button>
       </div>
       <div class="form-group">
-        <label>Conexión del Sensor</label>
+        <label>Conexión del Sensor (opcional)</label>
         <button id="connectBtn" class="btn btn-primary">Conectar Bluetooth</button>
       </div>
       <div class="form-group">
@@ -303,7 +301,7 @@
       </div>
       <div class="form-group">
         <label>Control de Registro</label>
-        <button id="startBtn" class="btn btn-success" disabled>Iniciar</button>
+        <button id="startBtn" class="btn btn-success">Iniciar</button>
         <button id="stopBtn" class="btn btn-danger" style="display:none">Detener</button>
       </div>
       <hr style="border-color:#333;margin:20px 0">
@@ -360,7 +358,7 @@
     const PROBLEMA_REFRESCO_MS = 30000;
     const PROBLEMA_CADUCIDAD_MS = 3*60*1000;
 
-    let device, characteristic;
+    let device = null, characteristic = null;
     let tempObj = null, tempAmb = null;
     let riesgoHielo = false;
     let captureTimer = null, uploadTimer = null, reconnectInterval = null, wakeLock = null;
@@ -648,7 +646,7 @@
       log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`);
     }
 
-    // ============ BLUETOOTH ============
+    // ============ BLUETOOTH (opcional) ============
     async function conectarDispositivo(esReconexion=false){
       if(!device) return;
       try{
@@ -672,10 +670,8 @@
         document.getElementById("statusDot").classList.add('connected');
         document.getElementById("connectBtn").textContent = "Conectado";
         document.getElementById("connectBtn").disabled = true;
-        document.getElementById("startBtn").disabled = false;
         if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
         log("Conectado correctamente");
-        iniciarTodo();
       }catch(err){
         log("Error conexión: " + err.message);
         if(!esReconexion){ document.getElementById("connectBtn").textContent = "Conectar Bluetooth"; document.getElementById("connectBtn").disabled = false; }
@@ -685,12 +681,11 @@
       try{
         device = await navigator.bluetooth.requestDevice({ filters:[{name:STATION}], optionalServices:[SERVICE_UUID] });
         device.addEventListener("gattserverdisconnected", ()=>{
-          log("Sensor desconectado. Iniciando reconexión...");
+          log("Sensor desconectado. La app sigue funcionando sin temperatura.");
           document.getElementById("statusDot").classList.remove('connected');
           document.getElementById("connectBtn").textContent = "Reconectando...";
           document.getElementById("connectBtn").disabled = true;
-          detenerTodo();
-          if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),5000);
+          if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000);
         });
         await conectarDispositivo(false);
       }catch(err){ log("Error al seleccionar dispositivo: " + err.message); }
@@ -707,18 +702,20 @@
       const elObj = document.getElementById("valTempObj");
       const badge = document.getElementById("iceBadge");
       if(elObj && tempObj!==null){ elObj.textContent = tempObj.toFixed(1); elObj.className = "temp-number " + (tempObj<=3?"cold":(tempObj>=30?"hot":"ok")); }
+      if(elObj && tempObj===null){ elObj.textContent = "--"; elObj.className = "temp-number cold"; }
       if(badge) badge.classList.toggle("show", riesgoHielo);
     }
 
-    // ============ CAPTURA TEMPERATURA (con GPS robusto) ============
+    // ============ CAPTURA (no bloquea por sensor ni GPS) ============
     async function capturarYGuardar(){
-      if(tempObj === null || !jornada) return;
+      if(!jornada) return;
       const guardarCon = async (lat, lon, acc) => {
         const now = new Date();
         const registro = {
           kind:"temperatura",
           time: now.toISOString(),
-          tObj: tempObj, tAmb: tempAmb,
+          tObj: tempObj,
+          tAmb: tempAmb,
           riesgoHielo: riesgoHielo ? 1 : 0,
           camion: jornada.camion,
           camionero: jornada.camionero,
@@ -728,7 +725,8 @@
         await actualizarUIPendientes();
         mapHistory.push(registro);
         actualizarMapaVisual();
-        log(`Captura guardada (${tempObj.toFixed(1)}°C)${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`);
+        const tStr = tempObj!==null ? tempObj.toFixed(1)+"°C" : "sin temp";
+        log(`Captura guardada (${tStr})${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`);
       };
       navigator.geolocation.getCurrentPosition(
         (pos)=>{
@@ -994,8 +992,10 @@
       mapHistory.forEach(p=>{
         if(p.lat===null || p.lon===null) return;
         const latlng=[p.lat,p.lon]; latlngs.push(latlng);
-        const color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50');
-        L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${p.tObj.toFixed(1)}°C</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup);
+        let color = "#888";
+        if(typeof p.tObj === "number") color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50');
+        const tStr = (typeof p.tObj === "number") ? p.tObj.toFixed(1)+"°C" : "sin temp";
+        L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${tStr}</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup);
       });
       if(latlngs.length>1) L.polyline(latlngs,{color:'#007aff',weight:4,opacity:.6}).addTo(mapLayersGroup);
       if(latlngs.length>0 && (isMapView || mapHistory.length===1)){ map.flyTo(latlngs[latlngs.length-1], Math.max(16,map.getZoom()), {animate:true,duration:1.5}); }
@@ -1047,7 +1047,7 @@
       detenerGpsWatch(); detenerPollSilos(); detenerPollMensajes();
       if(wakeLock){ wakeLock.release(); wakeLock=null; }
       document.getElementById("stopBtn").style.display="none";
-      if(characteristic) document.getElementById("startBtn").style.display="block";
+      document.getElementById("startBtn").style.display="block";
       log("Registro detenido");
     }
     document.getElementById("startBtn").addEventListener("click", iniciarTodo);
@@ -1179,6 +1179,8 @@
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
       document.getElementById("msgBanner").onclick = confirmarMensaje;
+      // Iniciar SIEMPRE habilitado (sin necesidad de Bluetooth)
+      document.getElementById("startBtn").disabled = false;
       if(!jornada) abrirModalJornada();
       iniciarPollSilos();
       iniciarPollMensajes();
