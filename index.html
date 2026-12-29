@@ -271,8 +271,9 @@
         <button id="closeJornadaBtn" class="btn btn-danger" style="background:none;border:1px solid var(--danger);color:var(--danger)">Cerrar jornada</button>
       </div>
       <div class="form-group">
-        <label>Conexión del Sensor (opcional)</label>
-        <button id="connectBtn" class="btn btn-primary">Conectar Bluetooth</button>
+        <label>Sensor BLE (opcional)</label>
+        <button id="connectBtn" class="btn btn-primary">Buscar sensor</button>
+        <button id="disconnectBtn" class="btn btn-danger" style="display:none;background:none;border:1px solid var(--danger);color:var(--danger)">Desconectar sensor</button>
       </div>
       <div class="form-group">
         <label>Frecuencia de Captura</label>
@@ -314,11 +315,12 @@
       </div>
       <hr style="border-color:#333;margin:20px 0">
       <button id="clearLocalBtn" class="btn btn-danger" style="background:none;border:1px solid var(--danger);color:var(--danger)">Borrar Datos Locales</button>
-      <div id="logBox" style="margin-top:20px;font-size:.7rem;color:#888;height:100px;overflow-y:auto;font-family:monospace"></div>
+      <div id="logBox" style="margin-top:20px;font-size:.7rem;color:#888;height:140px;overflow-y:auto;font-family:monospace"></div>
     </div>
   </div>
 
   <script>
+    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
@@ -510,7 +512,7 @@
       log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`);
       refrescarContadorSal();
       iniciarPollMensajes();
-      iniciarTodo();  // Arranque automático
+      iniciarTodo();
     };
     document.getElementById("jornadaCancelBtn").onclick = ()=>{
       cerrarModalJornada();
@@ -646,18 +648,33 @@
       log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`);
     }
 
-    // ============ BLUETOOTH (opcional) ============
+    // ============ BLUETOOTH (detección mejorada) ============
+    function setBtUI(connected, text, showDisconnect){
+      const dot = document.getElementById("statusDot");
+      if(connected) dot.classList.add('connected'); else dot.classList.remove('connected');
+      document.getElementById("connectBtn").textContent = text || (connected ? "Conectado" : "Buscar sensor");
+      document.getElementById("connectBtn").disabled = connected;
+      document.getElementById("disconnectBtn").style.display = showDisconnect ? "block" : "none";
+    }
+
     async function conectarDispositivo(esReconexion=false){
       if(!device) return;
       try{
-        if(!esReconexion) log("Buscando y conectando sensor..."); else log("Intentando reconectar...");
-        if(device.gatt.connected) return;
-        const server  = await device.gatt.connect();
+        if(!esReconexion) log("Conectando al dispositivo..."); else log("Intentando reconectar...");
+        if(device.gatt.connected){
+          log("Ya conectado");
+          return;
+        }
+        const server = await device.gatt.connect();
+        log(`GATT conectado. Buscando servicio ${SERVICE_UUID}...`);
         const service = await server.getPrimaryService(SERVICE_UUID);
+        log("Servicio encontrado. Buscando característica...");
         characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+        log("Característica encontrada. Suscribiendo a notificaciones...");
         await characteristic.startNotifications();
         characteristic.addEventListener("characteristicvaluechanged",(e)=>{
           const raw = new TextDecoder().decode(e.target.value);
+          log(`BLE dato: ${raw}`);
           try{
             const data = JSON.parse(raw);
             if(typeof data.tObj==="number") tempObj = data.tObj;
@@ -667,28 +684,66 @@
             const t = parseFloat(raw); if(!isNaN(t)){ tempObj = t; actualizarPantalla(); }
           }
         });
-        document.getElementById("statusDot").classList.add('connected');
-        document.getElementById("connectBtn").textContent = "Conectado";
-        document.getElementById("connectBtn").disabled = true;
+        setBtUI(true, "Conectado", true);
         if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
-        log("Conectado correctamente");
+        log("✔ Sensor conectado y suscrito");
+        toast("Sensor conectado", "#34c759");
       }catch(err){
         log("Error conexión: " + err.message);
-        if(!esReconexion){ document.getElementById("connectBtn").textContent = "Conectar Bluetooth"; document.getElementById("connectBtn").disabled = false; }
+        if(!esReconexion){
+          setBtUI(false, "Buscar sensor", false);
+          toast("Error al conectar: " + err.message, "#ff3b30");
+        }
       }
     }
-    document.getElementById("connectBtn").addEventListener("click", async ()=>{
+
+    async function buscarDispositivo(){
+      if(!navigator.bluetooth){
+        alert("Web Bluetooth no está disponible en este navegador.\nUsa Chrome/Edge en Android. En iOS usa Bluefy.");
+        return;
+      }
       try{
-        device = await navigator.bluetooth.requestDevice({ filters:[{name:STATION}], optionalServices:[SERVICE_UUID] });
+        log("Abriendo selector de Bluetooth...");
+        // Primero intentamos por nombre conocido
+        let opts;
+        if(STATION && STATION.length > 0){
+          opts = { filters:[{name:STATION}], optionalServices:[SERVICE_UUID] };
+        }else{
+          opts = { acceptAllDevices:true, optionalServices:[SERVICE_UUID] };
+        }
+        try{
+          device = await navigator.bluetooth.requestDevice(opts);
+        }catch(err){
+          // Si falla el filtro por nombre (o no encuentra), probamos con todos
+          log("Filtro por nombre falló: " + err.message + ". Probando con todos los dispositivos...");
+          device = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[SERVICE_UUID] });
+        }
+        const nombre = device.name || "(sin nombre)";
+        log(`Dispositivo elegido: ${nombre} (id=${device.id})`);
         device.addEventListener("gattserverdisconnected", ()=>{
           log("Sensor desconectado. La app sigue funcionando sin temperatura.");
-          document.getElementById("statusDot").classList.remove('connected');
-          document.getElementById("connectBtn").textContent = "Reconectando...";
-          document.getElementById("connectBtn").disabled = true;
+          setBtUI(false, "Reconectar", false);
           if(!reconnectInterval) reconnectInterval = setInterval(()=>conectarDispositivo(true),10000);
         });
         await conectarDispositivo(false);
-      }catch(err){ log("Error al seleccionar dispositivo: " + err.message); }
+      }catch(err){
+        // Cancelado por el usuario o error
+        log("Búsqueda cancelada/error: " + err.message);
+        if(err && err.name !== "NotFoundError"){
+          toast("No se pudo seleccionar el dispositivo", "#ff9500");
+        }
+      }
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", buscarDispositivo);
+    document.getElementById("disconnectBtn").addEventListener("click", ()=>{
+      try{
+        if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
+        if(device && device.gatt.connected) device.gatt.disconnect();
+      }catch{}
+      characteristic = null;
+      setBtUI(false, "Buscar sensor", false);
+      log("Sensor desconectado manualmente");
     });
 
     // ============ RIESGO HIELO ============
@@ -706,7 +761,7 @@
       if(badge) badge.classList.toggle("show", riesgoHielo);
     }
 
-    // ============ CAPTURA (no bloquea por sensor ni GPS) ============
+    // ============ CAPTURA ============
     async function capturarYGuardar(){
       if(!jornada) return;
       const guardarCon = async (lat, lon, acc) => {
@@ -889,13 +944,17 @@
       silosRemotos = silosNuevos; problemasRemotos = problemasNuevos;
     }
 
-    // ============ MENSAJES SUPERVISOR ============
+    // ============ MENSAJES SUPERVISOR (corregido) ============
     function iniciarPollMensajes(){ if(msgPollTimer) clearInterval(msgPollTimer); consultarMensajes(); msgPollTimer = setInterval(consultarMensajes, 10000); }
     function detenerPollMensajes(){ if(msgPollTimer){ clearInterval(msgPollTimer); msgPollTimer=null; } }
     async function consultarMensajes(){
       if(!navigator.onLine || !jornada) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -6h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="mensaje" and r.destino=="${jornada.camion}") |> group() |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}")
+          |> range(start: -6h)
+          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="mensaje" and r.destino=="${jornada.camion}")
+          |> group(columns:["_field"])
+          |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
@@ -903,17 +962,25 @@
         });
         if(!res.ok){ log(`Error mensajes: ${res.status}`); return; }
         const csv = await res.text();
-        parsearMensajesCamion(csv); renderMsgBanner();
+        parsearMensajesCamion(csv);
+        renderMsgBanner();
       }catch(err){ log(`Mensajes excepción: ${err.message}`); }
     }
     function parsearMensajesCamion(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      const header = lines[0].split(",");
-      const idx = { field:header.indexOf("_field"), valor:header.indexOf("_value"), time:header.indexOf("_time") };
-      if(idx.valor<0) return;
+      const lines = csv.split("\n").filter(l=>l.trim().length>0);
+      if(lines.length < 2) return;
+      let idx = null;
       const encontrados = {};
-      for(let i=1;i<lines.length;i++){
-        const cols = lines[i].split(",");
+      for(let i=0;i<lines.length;i++){
+        const line = lines[i];
+        if(line.startsWith("#")) continue;
+        if(line.startsWith(",")){
+          const h = line.split(",");
+          idx = { field: h.indexOf("_field"), valor: h.indexOf("_value"), time: h.indexOf("_time") };
+          continue;
+        }
+        if(!idx || idx.valor<0) continue;
+        const cols = line.split(",");
         if(cols.length <= Math.max(idx.valor)) continue;
         const field = idx.field>=0 ? cols[idx.field] : "";
         const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
@@ -923,7 +990,9 @@
         if(field === "texto") encontrados[ts].texto = valor;
       }
       const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
-      mensajesPendientes = Object.values(encontrados).filter(m=> !confirmados.includes(m.msgId)).sort((a,b)=> a.ts - b.ts);
+      mensajesPendientes = Object.values(encontrados)
+        .filter(m=> m.texto && !confirmados.includes(m.msgId))
+        .sort((a,b)=> a.ts - b.ts);
     }
     function renderMsgBanner(){
       const banner = document.getElementById("msgBanner");
@@ -1180,6 +1249,7 @@
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
       document.getElementById("msgBanner").onclick = confirmarMensaje;
       document.getElementById("startBtn").disabled = false;
+      setBtUI(false, "Buscar sensor", false);
 
       // Pedir geolocalización al arrancar
       if(navigator.geolocation){
