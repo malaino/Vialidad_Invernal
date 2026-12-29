@@ -325,7 +325,14 @@
         for(const r of influxRows(await res.text())){
           if(!supData[r.camion])continue;
           const ts=Date.parse(r._time)||0,d=supData[r.camion];
-          if(ts>=(d.jornadaTs||0)){d.jornadaActiva=r._value==='1'||r._value==='true';d.jornadaTs=ts;
+          if(ts>=(d.jornadaTs||0)){const nueva=r._value==='1'||r._value==='true';
+            if(d.jornadaActiva!==nueva){
+              d.nivel='ninguno';d.tramo='';d.tObj=undefined;d.riesgoHielo=false;
+              d.lat=undefined;d.lon=undefined;d.latTs=0;d.lonTs=0;d.ts=0;
+              d.problema=false;d.siloEstado='normal';d.salTn=0;
+              d.ultimaCargaTs=0;d.ultimaCargaSilo='';
+            }
+            d.jornadaActiva=nueva;d.jornadaTs=ts;
             if(d.jornadaActiva && r.camionero)d.camionero=r.camionero;}
         }
       }catch(e){logDebug(`jornadas: ${e.message}`);}

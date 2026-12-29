@@ -43,7 +43,7 @@
     #saltCounterFixed .edit-btn:active{opacity:.6}
 
     #nivelTramo{position:absolute;top:110px;left:0;right:0;z-index:870;padding:8px 16px;display:flex;gap:8px;justify-content:center}
-    .nivel-btn{flex:1;max-width:110px;padding:14px 6px;border-radius:12px;border:2px solid #444;background:#2c2c2e;color:#ddd;font-weight:800;font-size:.95rem;cursor:pointer;text-align:center;transition:transform .1s,border-color .2s}
+    .nivel-btn{flex:1;max-width:110px;padding:19px 6px;border-radius:12px;border:2px solid #444;background:#2c2c2e;color:#ddd;font-weight:800;font-size:.95rem;cursor:pointer;text-align:center;transition:transform .1s,border-color .2s}
     .nivel-btn:active{transform:scale(.96)}
     .nivel-btn[data-n="amarillo"].active{background:#ffd60a;border-color:#ffd60a;color:#111}
     .nivel-btn[data-n="naranja"].active{background:#ff9500;border-color:#ff9500;color:#111}
@@ -64,10 +64,11 @@
     .fab:active{transform:scale(.92);background:rgba(60,60,60,.9)}
     .fab-salt{right:100px;background:#d8d8d8;color:#333;border-color:rgba(0,0,0,.15);font-size:1rem;font-family:system-ui}
     .fab-salt:active{background:#c4c4c4}
-    .fab-problema{right:170px;background:rgba(255,59,48,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1.1rem;font-family:system-ui}
+    .fab-problema{left:20px;right:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(255,59,48,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1.1rem;font-family:system-ui}
+    .fab-problema.presionando{background:#ff3b30;box-shadow:0 0 0 5px rgba(255,59,48,.3)}
     .fab-problema:active{background:rgba(255,59,48,1)}
     .fab-problema.activo{background:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.4)}
-    .fab-tramo{right:240px;background:#3a3a3c;color:#c8c8c8;border-color:rgba(255,255,255,.15);font-size:.75rem;font-family:system-ui;width:auto;min-width:56px;padding:0 10px;border-radius:28px}
+    .fab-tramo{right:170px;background:#3a3a3c;color:#c8c8c8;border-color:rgba(255,255,255,.15);font-size:.75rem;font-family:system-ui;width:auto;min-width:56px;padding:0 10px;border-radius:28px}
     .fab-tramo:active{background:#2c2c2e}
     .fab-tramo.activo{background:#3a3a3c;color:#c8c8c8;box-shadow:0 0 0 3px rgba(200,200,200,.35)}
 
@@ -444,7 +445,36 @@
     function renderModalJornada(){ const cg = document.getElementById("camionGrid"); cg.innerHTML = ""; CAMIONES.forEach(c=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamion===c?" selected":""); b.textContent = c; b.onclick = ()=>{ selCamion = c; renderModalJornada(); }; cg.appendChild(b); }); const ng = document.getElementById("camioneroGrid"); ng.innerHTML = ""; CAMIONEROS.forEach(n=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selCamionero===n?" selected":""); b.textContent = n; b.onclick = ()=>{ selCamionero = n; renderModalJornada(); }; ng.appendChild(b); }); document.getElementById("jornadaStartBtn").disabled = !(selCamion && selCamionero); }
     document.getElementById("jornadaStartBtn").onclick = ()=>{ if(!selCamion || !selCamionero) return; jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() }; guardarJornada(); publicarJornada(true,jornada.camion,jornada.camionero); cerrarModalJornada(); toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`); log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`); refrescarContadorSal(); iniciarPollMensajes(); iniciarTodo(); };
     document.getElementById("jornadaCancelBtn").onclick = ()=>{ cerrarModalJornada(); if(!jornada) setTimeout(()=>{ if(!jornada) abrirModalJornada(); }, 600); };
-    document.getElementById("closeJornadaBtn").onclick = ()=>{ if(!jornada){ alert("No hay jornada activa"); return; } if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){ const anterior=jornada; detenerTodo(); publicarJornada(false,anterior.camion,anterior.camionero); jornada = null; guardarJornada(); saltToday = []; renderContadorSal(); nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo(); tramoActual = null; guardarTramo(); renderTramoBtn(); problemaActivo = false; detenerProblemaTimer(); const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo"); renderBanners(); log("Jornada cerrada"); abrirModalJornada(); } };
+    // Se requiere mantener pulsado durante tres segundos, también para desactivar la avería.
+    function prepararPulsacionAveria(){
+      const btn=document.getElementById('problemaBtn');
+      let timer=null, pointer=null, done=false;
+      const cancelar=()=>{if(timer!==null)clearTimeout(timer);timer=null;pointer=null;btn.classList.remove('presionando');};
+      btn.addEventListener('pointerdown',e=>{
+        if(e.button!==0 || pointer!==null)return;
+        e.preventDefault();pointer=e.pointerId;done=false;
+        try{btn.setPointerCapture(e.pointerId);}catch{}
+        btn.classList.add('presionando');
+        timer=setTimeout(()=>{timer=null;done=true;btn.classList.remove('presionando');toggleProblema();},3000);
+      });
+      btn.addEventListener('pointerup',cancelar);
+      btn.addEventListener('pointercancel',cancelar);
+      btn.addEventListener('lostpointercapture',cancelar);
+      btn.addEventListener('contextmenu',e=>e.preventDefault());
+      btn.addEventListener('keydown',e=>{
+        if((e.key===' '||e.key==='Enter') && !e.repeat && pointer===null){
+          e.preventDefault();pointer='teclado';done=false;btn.classList.add('presionando');
+          timer=setTimeout(()=>{timer=null;done=true;btn.classList.remove('presionando');toggleProblema();},3000);
+        }
+      });
+      btn.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();cancelar();}});
+      btn.addEventListener('click',e=>e.preventDefault());
+    }
+    document.getElementById("closeJornadaBtn").onclick = ()=>{ if(!jornada){ alert("No hay jornada activa"); return; } if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){ const anterior=jornada; detenerTodo(); publicarJornada(false,anterior.camion,anterior.camionero); jornada = null; guardarJornada(); saltToday = []; renderContadorSal(); nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo(); tramoActual = null; guardarTramo(); renderTramoBtn(); problemaActivo = false; detenerProblemaTimer();
+      tempObj=null;tempAmb=null;riesgoHielo=false;lastKnownPos=null;lastGpsSpeedKmh=null;
+      siloState={dentroDe:null,inicioParada:null,refPos:null,cargando:false,ultimoRefresco:0,saliendoHasta:0,saliendoSilo:null};
+      mapHistory=[];actualizarPantalla();actualizarMapaVisual();
+      const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo"); renderBanners(); log("Jornada cerrada"); abrirModalJornada(); } };
 
     async function publicarJornada(activa, camion, camionero){
       const reg={kind:'jornada_estado',time:new Date().toISOString(),activo:activa?1:0,
@@ -661,7 +691,7 @@
       document.getElementById("saltEditModal").addEventListener("click",(e)=>{ if(e.target.id === "saltEditModal") cerrarModalEditarSal(); });
       document.getElementById("saltModal").addEventListener("click",(e)=>{ if(e.target.id === "saltModal") cerrarModalSal(); });
       document.getElementById("jornadaModal").addEventListener("click",(e)=>{ if(e.target.id === "jornadaModal") cerrarModalJornada(); });
-      document.getElementById("problemaBtn").onclick = toggleProblema;
+      prepararPulsacionAveria();
       document.getElementById("tramoBtn").onclick = abrirModalTramo;
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
