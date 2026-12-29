@@ -319,7 +319,6 @@
   </div>
 
   <script>
-    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
@@ -511,6 +510,7 @@
       log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`);
       refrescarContadorSal();
       iniciarPollMensajes();
+      iniciarTodo();  // Arranque automático
     };
     document.getElementById("jornadaCancelBtn").onclick = ()=>{
       cerrarModalJornada();
@@ -901,10 +901,10 @@
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
           body: flux
         });
-        if(!res.ok) return;
+        if(!res.ok){ log(`Error mensajes: ${res.status}`); return; }
         const csv = await res.text();
         parsearMensajesCamion(csv); renderMsgBanner();
-      }catch{}
+      }catch(err){ log(`Mensajes excepción: ${err.message}`); }
     }
     function parsearMensajesCamion(csv){
       const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
@@ -1179,9 +1179,24 @@
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
       document.getElementById("msgBanner").onclick = confirmarMensaje;
-      // Iniciar SIEMPRE habilitado (sin necesidad de Bluetooth)
       document.getElementById("startBtn").disabled = false;
-      if(!jornada) abrirModalJornada();
+
+      // Pedir geolocalización al arrancar
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(
+          (pos)=>{ log("GPS inicial OK"); },
+          (err)=>{ log("GPS inicial: " + err.message); },
+          {enableHighAccuracy:true, timeout:10000, maximumAge:5000}
+        );
+      }
+
+      // Arranque automático si hay jornada
+      if(jornada){
+        iniciarTodo();
+      }else{
+        abrirModalJornada();
+      }
+
       iniciarPollSilos();
       iniciarPollMensajes();
       if(navigator.onLine) intentarSincronizar();

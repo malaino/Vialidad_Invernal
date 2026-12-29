@@ -161,7 +161,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
@@ -184,7 +183,6 @@
     let mensajesPorCamion = {};
     let msgCamionSel = null;
 
-    // ============ UTILS ============
     function haceTexto(ms){
       if(ms < 60000) return "ahora";
       const min = Math.floor(ms/60000);
@@ -360,7 +358,7 @@
     async function consultarTemperatura(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> filter(fn:(r)=> r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR") |> group(columns:["camion","kind"]) |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> filter(fn:(r)=> r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo" or r._field=="gpsAccuracy" or r._field=="tempAmbienteIR") |> group(columns:["camion","kind"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
@@ -433,6 +431,7 @@
           if(field === "lat") d.lat = parseFloat(valor);
           if(field === "lon") d.lon = parseFloat(valor);
           if(field === "tempSuperficieIR") d.tObj = parseFloat(valor);
+          if(field === "riesgoHielo") d.riesgoHielo = (valor === "1" || valor === "true");
           d.ts = Math.max(d.ts||0, ts);
         }else if(tipo === "carga"){
           d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts);
@@ -637,7 +636,6 @@
         });
       }
 
-      // Banners
       const banners = document.getElementById("siloBanners");
       const items = [];
       entradas.forEach(d=>{
