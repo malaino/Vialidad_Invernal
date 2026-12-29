@@ -3,64 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Vialidad Invernal Pro — Supervisor</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <title>Vialidad Invernal Pro — Supervisor C</title>
   <style>
-    :root{ --bg-color:#0e0e10;--panel-bg:#1c1c1e;--text-main:#fff;--text-muted:#aaa;--primary:#007aff;--success:#34c759;--danger:#ff3b30;--warning:#ffcc00; }
+    :root{
+      --bg-color:#121212;--panel-bg:#1e1e1e;--text-main:#fff;--text-muted:#aaa;
+      --primary:#007aff;--success:#34c759;--danger:#ff3b30;--warning:#ffcc00;
+    }
     *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
     body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg-color);color:var(--text-main);height:100vh;overflow:hidden}
 
     .navbar{position:absolute;top:0;left:0;right:0;height:60px;background:rgba(30,30,30,.9);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:1000;border-bottom:1px solid #333}
-    .navbar h1{font-size:1.2rem;font-weight:600;margin:0}
+    .navbar h1{font-size:1.1rem;font-weight:600;margin:0}
     .status-container{display:flex;gap:15px;align-items:center}
     .status-dot{width:12px;height:12px;border-radius:50%;background:#555;display:inline-block;margin-right:5px;transition:background .3s}
     .status-dot.online{background:var(--success)}
     .status-dot.offline{background:var(--warning)}
     .status-text{font-size:.8rem;color:var(--text-muted)}
 
-    #map{position:absolute;top:60px;bottom:0;left:0;right:0;z-index:1}
+    #mainView{position:absolute;top:60px;bottom:0;left:0;right:0;overflow-y:auto;padding:16px 16px 120px;z-index:5}
 
-    #supCards{position:absolute;top:70px;left:0;right:0;z-index:10;display:flex;gap:8px;padding:10px;overflow-x:auto;pointer-events:none}
-    #supCards::-webkit-scrollbar{display:none}
-    .sup-card{pointer-events:auto;background:rgba(28,28,30,.92);backdrop-filter:blur(8px);border:1px solid #333;border-radius:12px;padding:10px 12px;min-width:230px;font-size:.8rem;color:#ddd;flex-shrink:0;border-left:6px solid #888}
-    .sup-card .sc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-    .sup-card .sc-camion{font-size:1.1rem;font-weight:800;color:#fff}
-    .sup-card .sc-camion small{font-size:.7rem;color:var(--text-muted);font-weight:600;margin-left:6px}
-    .sup-card .sc-nivel{width:16px;height:16px;border-radius:50%;border:2px solid #555}
-    .sup-card .sc-nivel[data-n="amarillo"]{background:#ffd60a;border-color:#ffd60a}
-    .sup-card .sc-nivel[data-n="naranja"]{background:#ff9500;border-color:#ff9500}
-    .sup-card .sc-nivel[data-n="rojo"]{background:#ff3b30;border-color:#ff3b30}
-    .sup-card .sc-nivel[data-n="negro"]{background:#000;border-color:#666}
-    .sup-card .sc-row{display:flex;justify-content:space-between;margin:2px 0;color:#aaa}
-    .sup-card .sc-row b{color:#fff;font-weight:600}
-    .sup-card .sc-estado{margin-top:6px;padding:4px 8px;border-radius:6px;text-align:center;font-weight:700;font-size:.72rem}
-    .sup-card .sc-estado.cargando{background:rgba(255,235,150,.2);color:#ffe680}
-    .sup-card .sc-estado.saliendo{background:rgba(200,200,200,.18);color:#c8c8c8}
-    .sup-card .sc-estado.problema{background:rgba(255,59,48,.2);color:#ff6b60}
-    .sup-card .sc-estado.normal{background:rgba(52,199,89,.15);color:#34c759}
-    .sup-card .sc-msg-btn{margin-top:8px;width:100%;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:6px 10px;font-size:.75rem;font-weight:700;cursor:pointer}
-    .sup-card .sc-msg-btn:active{opacity:.6}
-    .sup-card .sc-msg-activo{margin-top:8px;background:rgba(0,122,255,.15);border:1px solid var(--primary);color:#8fd0ff;border-radius:8px;padding:6px 10px;font-size:.72rem;text-align:center}
-    .sup-card .sc-msg-activo.ack{background:rgba(52,199,89,.15);border-color:var(--success);color:#34c759}
-    .sup-card .sc-msg-activo .msg-flechita{font-size:1rem}
+    .debug-box{background:#1a1a1c;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:12px;font-family:monospace;font-size:.7rem;color:#8fd0ff;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto}
 
-    #supToolbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:10px}
-    #supToolbar .sup-btn{background:rgba(40,40,40,.9);backdrop-filter:blur(8px);color:#ddd;border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:10px 18px;font-size:.85rem;font-weight:600;cursor:pointer}
-    #supToolbar .sup-btn:active{transform:scale(.95);background:rgba(60,60,60,.9)}
+    .camion-card{background:#1c1c1e;border:1px solid #333;border-left:6px solid #888;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+    .camion-card .cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .camion-card .cc-camion{font-size:1.2rem;font-weight:800;color:#fff}
+    .camion-card .cc-camion small{font-size:.75rem;color:var(--text-muted);font-weight:600;margin-left:6px}
+    .camion-card .cc-nivel{width:18px;height:18px;border-radius:50%;border:2px solid #555}
+    .camion-card .cc-nivel[data-n="amarillo"]{background:#ffd60a;border-color:#ffd60a}
+    .camion-card .cc-nivel[data-n="naranja"]{background:#ff9500;border-color:#ff9500}
+    .camion-card .cc-nivel[data-n="rojo"]{background:#ff3b30;border-color:#ff3b30}
+    .camion-card .cc-nivel[data-n="negro"]{background:#000;border-color:#666}
+    .camion-card .cc-row{display:flex;justify-content:space-between;font-size:.85rem;color:#aaa;margin:3px 0}
+    .camion-card .cc-row b{color:#fff;font-weight:600}
+    .camion-card .cc-estado{margin-top:8px;padding:5px 10px;border-radius:6px;text-align:center;font-weight:700;font-size:.78rem}
+    .camion-card .cc-estado.normal{background:rgba(52,199,89,.15);color:#34c759}
+    .camion-card .cc-estado.cargando{background:rgba(255,235,150,.2);color:#ffe680}
+    .camion-card .cc-estado.saliendo{background:rgba(200,200,200,.18);color:#c8c8c8}
+    .camion-card .cc-estado.problema{background:rgba(255,59,48,.2);color:#ff6b60}
 
-    #msgModal{position:fixed;inset:0;z-index:4500;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px}
-    #msgModal.open{display:flex}
-    #msgModal .modal-card{background:#1c1c1e;border:1px solid #333;border-radius:18px;width:100%;max-width:520px;padding:24px}
-    #msgModal .modal-title{font-size:1.2rem;font-weight:700;margin-bottom:6px;text-align:center}
-    #msgModal .modal-sub{font-size:.85rem;color:var(--text-muted);text-align:center;margin-bottom:16px}
-    #msgModal textarea{width:100%;min-height:80px;padding:12px;border-radius:10px;border:1px solid #444;background:#2c2c2e;color:#fff;font-size:1rem;font-family:inherit;resize:vertical}
-    #msgModal .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-    #msgModal .modal-actions button{padding:12px;border-radius:8px;border:none;font-size:1rem;font-weight:700;cursor:pointer}
-    #msgModal .modal-actions .btn-cancel{background:#444;color:#fff}
-    #msgModal .modal-actions .btn-send{background:var(--primary);color:#fff}
+    .vacio{text-align:center;color:#666;padding:40px 20px;font-size:.9rem}
 
-    #pinGate{position:fixed;inset:0;z-index:9999;background:#0e0e10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+    /* Banners igual que camiones */
+    #siloBanners{position:absolute;bottom:100px;left:0;right:0;z-index:880;display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none}
+    .silo-banner{padding:8px 12px;border-radius:8px;font-weight:700;text-align:center;font-size:.9rem;animation:pulse 1.2s infinite}
+    .silo-banner.cargando{background:rgba(255,235,150,.25);border:1px solid #ffe680;color:#ffe680}
+    .silo-banner.saliendo{background:rgba(200,200,200,.18);border:1px solid #c8c8c8;color:#c8c8c8}
+    .silo-banner.problema{background:rgba(255,59,48,.2);border:1px solid #ff3b30;color:#ff6b60;animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+    /* PIN */
+    #pinGate{position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
     #pinGate.hidden{display:none}
     #pinGate .pin-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;text-align:center}
     #pinGate .pin-sub{font-size:.85rem;color:var(--text-muted);margin-bottom:24px;text-align:center}
@@ -73,14 +65,14 @@
     #pinGate .pin-key.del{color:var(--warning)}
     #pinGate .pin-error{color:var(--danger);font-size:.85rem;margin-top:16px;height:20px;text-align:center}
 
-    .toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(52,199,89,.95);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:5000;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;font-size:.95rem}
+    .toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(52,199,89,.95);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:5000;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;font-size:.95rem}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
 
   <div id="pinGate">
-    <div class="pin-title">Vialidad Invernal Pro — Supervisor</div>
+    <div class="pin-title">Vialidad Invernal Pro — Supervisor C</div>
     <div class="pin-sub">Introduce el PIN de acceso</div>
     <div class="pin-dots" id="pinDots">
       <div class="pin-dot"></div><div class="pin-dot"></div>
@@ -98,56 +90,32 @@
   </div>
 
   <div class="navbar">
-    <h1>Vialidad Invernal Pro — Supervisor</h1>
+    <h1>Vialidad Invernal Pro — Supervisor C</h1>
     <div class="status-container">
       <div><span id="netDot" class="status-dot offline"></span><span id="netText" class="status-text">Offline</span></div>
     </div>
   </div>
 
-  <div id="map"></div>
-  <div id="supCards"></div>
-  <div id="supToolbar">
-    <button class="sup-btn" id="supRefreshBtn">↻ Actualizar</button>
-    <button class="sup-btn" id="supFullBtn">⛶ Pantalla completa</button>
-    <button class="sup-btn" id="supFitBtn">⌖ Centrar</button>
-  </div>
-
-  <div id="msgModal">
-    <div class="modal-card">
-      <div class="modal-title" id="msgModalTitle">Mensaje a camión</div>
-      <div class="modal-sub" id="msgModalSub">Escribe la indicación</div>
-      <textarea id="msgText" placeholder="Ej: C1 ahora cubres 264-274"></textarea>
-      <div class="modal-actions">
-        <button class="btn-cancel" id="msgCancelBtn">Cancelar</button>
-        <button class="btn-send" id="msgSendBtn">Enviar</button>
-      </div>
-    </div>
-  </div>
-
+  <div id="mainView"></div>
+  <div id="siloBanners"></div>
   <div class="toast" id="toast"></div>
 
   <script>
+    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
     const INFLUX_BUCKET = "Externo";
     const MEASUREMENT   = "VialidadInvernal";
-    const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
-    const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
-    const NIVEL_COLOR = { amarillo:"#ffd60a", naranja:"#ff9500", rojo:"#ff3b30", negro:"#000000", ninguno:"#888888" };
-    const POLL_MS = 10000;
-    const PIN_ACCESO = "3311";
-    const PIN_LEN = 4;
-    let pinBuffer = "";
+    const PIN_ACCESO    = "3311";
+    const PIN_LEN       = 4;
+    let pinBuffer       = "";
 
-    let supMap = null;
-    let supLayers = null;
-    let supPollTimer = null;
-    let supData = {};
-    let supFirstFit = true;
-    let mensajesPorCamion = {};
-    let msgCamionSel = null;
+    let pollTimer = null;
+    let supData   = {};
+    let debugLines = [];
 
+    // ============ UTILS ============
     function haceTexto(ms){
       if(ms < 60000) return "ahora";
       const min = Math.floor(ms/60000);
@@ -168,8 +136,12 @@
       document.getElementById("netDot").className = "status-dot " + (isOnline?"online":"offline");
       document.getElementById("netText").textContent = isOnline?"Online":"Sin Red";
     }
-    window.addEventListener("online", ()=>{ actualizarEstadoRed(); consultarSupervisor(); });
-    window.addEventListener("offline", actualizarEstadoRed);
+    function logDebug(line){
+      debugLines.push(`[${new Date().toLocaleTimeString()}] ${line}`);
+      if(debugLines.length > 30) debugLines.shift();
+      const box = document.getElementById("debugBox");
+      if(box) box.textContent = debugLines.join("\n");
+    }
 
     // ============ PIN ============
     function actualizarPinDots(){ document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{ d.classList.toggle("filled", i < pinBuffer.length); }); }
@@ -177,16 +149,16 @@
     function resetPin(){ pinBuffer=""; actualizarPinDots(); mostrarErrorPin(""); }
     function comprobarPin(){
       if(pinBuffer === PIN_ACCESO){
-        sessionStorage.setItem("pinOkSup","1");
+        sessionStorage.setItem("pinOkSupC","1");
         document.getElementById("pinGate").classList.add("hidden");
         resetPin();
-        iniciarSupervisor();
+        iniciarApp();
       }else{ mostrarErrorPin("PIN incorrecto"); pinBuffer=""; actualizarPinDots(); }
     }
     function iniciarPinGate(){
-      if(sessionStorage.getItem("pinOkSup") === "1"){
+      if(sessionStorage.getItem("pinOkSupC") === "1"){
         document.getElementById("pinGate").classList.add("hidden");
-        iniciarSupervisor();
+        iniciarApp();
         return;
       }
       resetPin();
@@ -202,58 +174,131 @@
       });
     }
 
-    // ============ MAPA ============
-    function initMap(){
-      supMap = L.map('map').setView([40.4167,-3.7037], 6);
-      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(supMap);
-      supLayers = L.layerGroup().addTo(supMap);
-    }
-
-    // ============ CONSULTA INFLUX: mismo patrón que los camiones ============
-    async function consultarSupervisor(){
+    // ============ QUERY IDÉNTICA A LA QUE FUNCIONA EN CAMIONES ============
+    // Copia literal de consultarSilosRemotos() de index.html
+    async function consultarSilosYProblemas(){
       if(!navigator.onLine) return;
       try{
-        await queryCampo(`r.kind=="silo_estado"`, `r._field=="estado"`, "silo_estado");
-        await queryCampo(`r.kind=="problema"`, `r._field=="problemaActivo"`, "problema");
-        await queryCampo(`r.kind=="nivel_tramo"`, `r._field=="nivel"`, "nivel_tramo");
-        await queryCampo(`r.kind=="tramo"`, `r._field=="tramo"`, "tramo");
-        await queryCampo(`r.kind=="carga_sal"`, `r._field=="fraccion"`, "carga_sal");
-        await queryCampo(`r.kind=="temperatura"`, `r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo"`, "temperatura");
-        await cargarSalPorCamionHoy();
-        await consultarMensajesYacks();
-        renderSupervisor();
-      }catch(err){ console.warn("Error consulta:", err); }
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -10m) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema")) |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo") |> group(columns:["camion","kind"]) |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`silo+problema → ${res.status}`);
+        if(!res.ok){ const t = await res.text(); logDebug(`  error: ${t}`); return; }
+        const csv = await res.text();
+        parsearSilosYProblemas(csv);
+      }catch(err){ logDebug(`silo+problema excepción: ${err.message}`); }
     }
 
-    async function queryCampo(filtroKind, filtroField, kind){
-      const flux = `from(bucket:"${INFLUX_BUCKET}")
-        |> range(start: -12h)
-        |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and ${filtroKind})
-        |> filter(fn:(r)=> ${filtroField})
-        |> group(columns:["camion","kind"])
-        |> last()`;
-      const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
-        method:"POST",
-        headers:{
-          "Authorization":`Token ${INFLUX_TOKEN}`,
-          "Content-Type":"application/vnd.flux",
-          "Accept":"application/csv"
-        },
-        body: flux
-      });
-      if(!res.ok){
-        const errTxt = await res.text();
-        console.error(`Query ${kind} → ${res.status}:`, errTxt);
-        return;
+    function parsearSilosYProblemas(csv){
+      const lines = csv.split("\n").filter(l=>l.trim().length>0);
+      if(lines.length < 2){ logDebug("  CSV vacío"); return; }
+      const header = lines[0].split(",");
+      const idx = {
+        camion: header.indexOf("camion"),
+        kind:   header.indexOf("kind"),
+        valor:  header.indexOf("_value"),
+        silo:   header.indexOf("silo"),
+        time:   header.indexOf("_time")
+      };
+      logDebug(`  header camion=${idx.camion} kind=${idx.kind} valor=${idx.valor} silo=${idx.silo}`);
+      if(idx.valor<0 || idx.camion<0 || idx.kind<0){ logDebug("  faltan columnas"); return; }
+      let filas = 0;
+      for(let i=1;i<lines.length;i++){
+        const cols = lines[i].split(",");
+        if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue;
+        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
+        const kind   = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
+        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
+        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
+        const timeStr = idx.time>=0 ? cols[idx.time] : "";
+        if(!camion) continue;
+        filas++;
+        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
+        if(!supData[camion]) supData[camion] = {camion};
+        const d = supData[camion];
+        if(kind === "silo_estado"){
+          d.siloEstado = valor;
+          if(silo) d.siloEstadoSilo = silo;
+          d.siloTs = ts;
+        }else if(kind === "problema"){
+          d.problema = (valor === "1" || valor === "true");
+          d.problemaTs = ts;
+        }
       }
-      const csv = await res.text();
-      parsearCsvPlano(csv, kind);
+      logDebug(`  ${filas} filas procesadas`);
     }
 
-    function parsearCsvPlano(csv, kind){
+    // ============ QUERIES SIMPLES PARA EL RESTO DE DATOS ============
+    // Mismo estilo que la anterior pero para cada kind. Sin filter compuestos.
+    async function consultarNivelTramo(){
+      if(!navigator.onLine) return;
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="nivel_tramo") |> filter(fn:(r)=> r._field=="nivel") |> group(columns:["camion","kind"]) |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`nivel → ${res.status}`);
+        if(!res.ok){ const t = await res.text(); logDebug(`  error: ${t}`); return; }
+        const csv = await res.text();
+        parsearGenerico(csv, "nivel");
+      }catch(err){ logDebug(`nivel excepción: ${err.message}`); }
+    }
+    async function consultarTramo(){
+      if(!navigator.onLine) return;
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="tramo") |> filter(fn:(r)=> r._field=="tramo") |> group(columns:["camion","kind"]) |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`tramo → ${res.status}`);
+        if(!res.ok){ const t = await res.text(); logDebug(`  error: ${t}`); return; }
+        const csv = await res.text();
+        parsearGenerico(csv, "tramo");
+      }catch(err){ logDebug(`tramo excepción: ${err.message}`); }
+    }
+    async function consultarTemperatura(){
+      if(!navigator.onLine) return;
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> filter(fn:(r)=> r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR") |> group(columns:["camion","kind"]) |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`temp → ${res.status}`);
+        if(!res.ok){ const t = await res.text(); logDebug(`  error: ${t}`); return; }
+        const csv = await res.text();
+        parsearGenerico(csv, "temperatura");
+      }catch(err){ logDebug(`temp excepción: ${err.message}`); }
+    }
+    async function consultarCargaSal(){
+      if(!navigator.onLine) return;
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal") |> filter(fn:(r)=> r._field=="fraccion") |> group(columns:["camion","kind"]) |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`carga → ${res.status}`);
+        if(!res.ok){ const t = await res.text(); logDebug(`  error: ${t}`); return; }
+        const csv = await res.text();
+        parsearGenerico(csv, "carga");
+      }catch(err){ logDebug(`carga excepción: ${err.message}`); }
+    }
+
+    function parsearGenerico(csv, tipo){
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
       if(lines.length < 2) return;
       let idx = null;
+      let filas = 0;
       for(let i=0;i<lines.length;i++){
         const line = lines[i];
         if(line.startsWith("#")) continue;
@@ -276,6 +321,7 @@
         if(cols.length <= Math.max(idx.camion, idx.valor)) continue;
         const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
         if(!camion) continue;
+        filas++;
         const field  = idx.field>=0 ? cols[idx.field] : "";
         const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
         const timeStr = idx.time>=0 ? cols[idx.time] : "";
@@ -284,46 +330,38 @@
         const tramo  = idx.tramo>=0 ? (cols[idx.tramo]?.replace(/^"|"$/g,"") || "") : "";
         const camionero = idx.camionero>=0 ? (cols[idx.camionero]?.replace(/^"|"$/g,"") || "") : "";
         const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-
-        if(!supData[camion]) supData[camion] = {camion, camionero:""};
+        if(!supData[camion]) supData[camion] = {camion};
         const d = supData[camion];
         if(camionero) d.camionero = camionero;
-
-        if(kind === "temperatura"){
+        if(tipo === "nivel"){
+          d.nivel = nivel || valor;
+        }else if(tipo === "tramo"){
+          d.tramo = tramo || valor;
+        }else if(tipo === "temperatura"){
           if(field === "lat") d.lat = parseFloat(valor);
           if(field === "lon") d.lon = parseFloat(valor);
           if(field === "tempSuperficieIR") d.tObj = parseFloat(valor);
-          if(field === "riesgoHielo") d.riesgoHielo = (valor === "1" || valor === "true");
           d.ts = Math.max(d.ts||0, ts);
-        }else if(kind === "carga_sal"){
+        }else if(tipo === "carga"){
           d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts);
           if(silo) d.ultimaCargaSilo = silo;
-        }else if(kind === "nivel_tramo"){
-          d.nivel = nivel || valor;
-        }else if(kind === "tramo"){
-          d.tramo = tramo || valor;
-        }else if(kind === "problema"){
-          d.problema = (valor === "1" || valor === "true");
-        }else if(kind === "silo_estado"){
-          d.siloEstado = valor;
-          if(silo) d.siloEstadoSilo = silo;
         }
       }
+      logDebug(`  ${tipo}: ${filas} filas`);
     }
 
+    // ============ SAL POR CAMIÓN HOY ============
     async function cargarSalPorCamionHoy(){
       try{
         const hoy = new Date(); hoy.setHours(0,0,0,0);
         const startIso = hoy.toISOString();
-        const flux = `from(bucket:"${INFLUX_BUCKET}")
-          |> range(start: ${startIso})
-          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal" and r._field=="fraccion")
-          |> keep(columns:["_time","camion","_value"])`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: ${startIso}) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal" and r._field=="fraccion") |> keep(columns:["_time","camion","_value"])`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
           body: flux
         });
+        logDebug(`salHoy → ${res.status}`);
         if(!res.ok) return;
         const csv = await res.text();
         const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
@@ -351,215 +389,95 @@
       }catch{}
     }
 
-    // ============ MENSAJES ============
-    async function consultarMensajesYacks(){
-      try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}")
-          |> range(start: -6h)
-          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="mensaje" or r.kind=="mensaje_ack"))
-          |> group(columns:["destino","kind"])`;
-        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
-          method:"POST",
-          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
-          body: flux
-        });
-        if(!res.ok){ const e = await res.text(); console.error("Mensajes →", res.status, e); return; }
-        const csv = await res.text();
-        parsearMensajesCsv(csv);
-      }catch{}
-    }
-    function parsearMensajesCsv(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      let idx = null;
-      const mensajes = {}; const acks = new Set();
-      for(let i=0;i<lines.length;i++){
-        const line = lines[i];
-        if(line.startsWith("#")) continue;
-        if(line.startsWith(",")){
-          const h = line.split(",");
-          idx = { destino:h.indexOf("destino"), kind:h.indexOf("kind"), field:h.indexOf("_field"), valor:h.indexOf("_value"), time:h.indexOf("_time") };
-          continue;
-        }
-        if(!idx || idx.destino<0 || idx.kind<0 || idx.valor<0) continue;
-        const cols = line.split(",");
-        if(cols.length <= Math.max(idx.destino, idx.kind, idx.valor)) continue;
-        const destino = cols[idx.destino]?.replace(/^"|"$/g,"") || "";
-        const kind = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
-        const field = idx.field>=0 ? cols[idx.field] : "";
-        const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        if(!destino) continue;
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(kind === "mensaje"){
-          if(!mensajes[ts]) mensajes[ts] = {msgId:ts, destino, texto:"", ts};
-          if(field === "texto") mensajes[ts].texto = valor;
-        }else if(kind === "mensaje_ack"){
-          if(field === "msgId") acks.add(parseInt(valor));
-        }
-      }
-      const porCamion = {};
-      Object.values(mensajes).forEach(m=>{ m.ack = acks.has(m.msgId); if(!porCamion[m.destino]) porCamion[m.destino] = []; porCamion[m.destino].push(m); });
-      Object.keys(porCamion).forEach(cam=>{ porCamion[cam].sort((a,b)=> a.ts - b.ts); porCamion[cam] = porCamion[cam].slice(-3); });
-      mensajesPorCamion = porCamion;
-    }
+    const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
+    const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
+    const NIVEL_COLOR = { amarillo:"#ffd60a", naranja:"#ff9500", rojo:"#ff3b30", negro:"#000000", ninguno:"#888888" };
 
-    function abrirModalMensaje(camion){
-      msgCamionSel = camion;
-      document.getElementById("msgModalTitle").textContent = `Mensaje a ${camion}`;
-      document.getElementById("msgModalSub").textContent = "El camionero verá el aviso parpadeando hasta que lo pulse";
-      document.getElementById("msgText").value = "";
-      document.getElementById("msgModal").classList.add("open");
-      setTimeout(()=> document.getElementById("msgText").focus(), 100);
-    }
-    function cerrarModalMensaje(){ document.getElementById("msgModal").classList.remove("open"); msgCamionSel = null; }
-    async function enviarMensaje(){
-      const texto = document.getElementById("msgText").value.trim();
-      if(!texto || !msgCamionSel) return;
-      const msgId = Date.now();
-      const reg = { kind:"mensaje", time:new Date(msgId).toISOString(), msgId:msgId, destino:msgCamionSel, texto:texto, leido:0 };
-      const ok = await escribirInfluxMensaje(reg);
-      if(ok){
-        toast(`Mensaje enviado a ${msgCamionSel}`, "rgba(0,122,255,.95)");
-        cerrarModalMensaje();
-        consultarSupervisor();
-      }else{
-        toast("No se pudo enviar (sin red)", "#ff9500");
-      }
-    }
-    async function escribirInfluxMensaje(reg){
-      try{
-        const tags = [`station=${MEASUREMENT}`,`kind=mensaje`,`destino=${reg.destino}`];
-        const fields = [`msgId=${reg.msgId}`, `texto="${reg.texto.replace(/"/g,"'")}"`, `leido=${reg.leido}`];
-        const ts = reg.msgId * 1e6;
-        const line = `${MEASUREMENT},${tags.join(",")} ${fields.join(",")} ${ts}`;
-        const res = await fetch(`${INFLUX_URL}/api/v2/write?org=${INFLUX_ORG}&bucket=${INFLUX_BUCKET}&precision=ns`,{
-          method:"POST",
-          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"text/plain; charset=utf-8"},
-          body: line
-        });
-        return res.ok;
-      }catch{ return false; }
+    // ============ CONSULTA GLOBAL ============
+    async function consultarTodo(){
+      if(!navigator.onLine){ logDebug("Sin red"); return; }
+      logDebug("Consultando...");
+      // Primero la query que SÍ funciona en camiones
+      await consultarSilosYProblemas();
+      // Luego las demás, una por una
+      await consultarNivelTramo();
+      await consultarTramo();
+      await consultarTemperatura();
+      await consultarCargaSal();
+      await cargarSalPorCamionHoy();
+      renderTodo();
     }
 
     // ============ RENDER ============
-    function renderSupervisor(){
-      const cards = document.getElementById("supCards");
+    function renderTodo(){
+      const cont = document.getElementById("mainView");
       const ahora = Date.now();
       const entradas = Object.values(supData).filter(d=> d.camion);
       entradas.sort((a,b)=> a.camion.localeCompare(b.camion));
 
-      cards.innerHTML = entradas.map(d=>{
-        const nivel = d.nivel || "ninguno";
-        const nivelColor = NIVEL_COLOR[nivel] || "#888";
-        let estado = "normal", estadoTxt = "Normal";
-        if(d.problema){ estado = "problema"; estadoTxt = "⚠ Avería"; }
-        else if(d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
-        else if(d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
+      let html = `<div class="debug-box" id="debugBox">${debugLines.join("\n")}</div>`;
 
-        const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
-        const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
-        const horaCarga = d.ultimaCargaTs ? new Date(d.ultimaCargaTs).toLocaleTimeString() : "—";
+      if(entradas.length === 0){
+        html += `<div class="vacio">Sin datos de camiones.<br><br>Si en el camión ves banners y aquí no, pega el contenido de la caja azul de arriba.</div>`;
+      }else{
+        html += entradas.map(d=>{
+          const nivel = d.nivel || "ninguno";
+          const nivelColor = NIVEL_COLOR[nivel] || "#888";
+          let estado = "normal", estadoTxt = "Normal";
+          if(d.problema){ estado = "problema"; estadoTxt = "⚠ Avería"; }
+          else if(d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
+          else if(d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
 
-        const msgs = (mensajesPorCamion[d.camion] || []);
-        let bloqueMsg = "";
-        if(msgs.length > 0){
-          const ult = msgs[msgs.length-1];
-          if(ult.ack){
-            bloqueMsg = `<div class="sc-msg-activo ack"><span class="msg-flechita">👍</span> "${(ult.texto||"").slice(0,60)}"</div>`;
-          }else{
-            bloqueMsg = `<div class="sc-msg-activo">📨 "${(ult.texto||"").slice(0,60)}" · pendiente</div>`;
-          }
-        }
+          const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
+          const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
+          const horaCarga = d.ultimaCargaTs ? new Date(d.ultimaCargaTs).toLocaleTimeString() : "—";
+          const hacePos = d.ts ? haceTexto(ahora - d.ts) : "—";
+          const tempTxt = (typeof d.tObj === "number") ? d.tObj.toFixed(1) + "°C" : "—";
 
-        return `<div class="sup-card" style="border-left-color:${nivelColor}">
-          <div class="sc-head"><span class="sc-camion">${d.camion}<small>${d.camionero||""}</small></span><span class="sc-nivel" data-n="${nivel}" title="${nivel}"></span></div>
-          <div class="sc-row"><span>Sal hoy</span><b>${sal} Tn</b></div>
-          <div class="sc-row"><span>Última carga</span><b>${d.ultimaCargaSilo||"—"} · ${horaCarga}</b></div>
-          <div class="sc-row"><span>Hace</span><b>${haceCarga}</b></div>
-          <div class="sc-row"><span>Tramo</span><b>${d.tramo||"—"}</b></div>
-          <div class="sc-estado ${estado}">${estadoTxt}</div>
-          ${bloqueMsg}
-          <button class="sc-msg-btn" data-camion="${d.camion}">✎ Enviar mensaje</button>
-        </div>`;
-      }).join("");
-
-      cards.querySelectorAll(".sc-msg-btn").forEach(b=>{ b.onclick = ()=> abrirModalMensaje(b.dataset.camion); });
-
-      if(!supMap || !supLayers) return;
-      supLayers.clearLayers();
-
-      const latlngs = [];
-      const tramosMostrados = {};
-      entradas.forEach(d=>{
-        if(d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
-        const ll = [d.lat, d.lon]; latlngs.push(ll);
-        const nivelColor = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
-        let tempColor = "#888";
-        if(typeof d.tObj === "number"){
-          tempColor = d.tObj <= 3 ? "#00e5ff" : (d.tObj >= 30 ? "#ff3b30" : "#4caf50");
-        }
-        const tempTxt = (typeof d.tObj === "number") ? d.tObj.toFixed(1) + "°C" : "—";
-        const icon = L.divIcon({
-          className:"",
-          html:`<div style="width:22px;height:22px;border-radius:50%;background:${tempColor};border:4px solid ${nivelColor};box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,
-          iconSize:[22,22], iconAnchor:[11,11]
-        });
-        L.marker(ll,{icon}).addTo(supLayers).bindPopup(
-          `<b>${d.camion}</b> · ${d.camionero||""}<br>
-           Tramo: ${d.tramo||"—"}<br>
-           Nivel: ${d.nivel||"—"}<br>
-           Firme: ${tempTxt}${d.riesgoHielo?" ⚠ HIELO":""}<br>
-           Sal hoy: ${(d.salTn||0).toFixed(1)} Tn<br>
-           Última posición: ${d.ts?new Date(d.ts).toLocaleTimeString():"—"}`
-        );
-
-        if(d.tramo && !tramosMostrados[d.tramo]){
-          tramosMostrados[d.tramo] = true;
-          const iconT = L.divIcon({
-            className:"",
-            html:`<div style="background:${nivelColor};color:${d.nivel==='negro'?'#fff':'#111'};border-radius:6px;padding:2px 6px;font-weight:700;font-size:.7rem;opacity:.9">Tramo ${d.tramo}</div>`,
-            iconSize:[0,0], iconAnchor:[0,0]
-          });
-          L.marker([d.lat + 0.002, d.lon + 0.002],{icon:iconT}).addTo(supLayers);
-        }
-      });
-
-      const sinPos = entradas.filter(d=> d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon));
-      if(sinPos.length > 0){
-        console.log("Camiones sin posición:", sinPos.map(d=>d.camion).join(", "));
+          return `<div class="camion-card" style="border-left-color:${nivelColor}">
+            <div class="cc-head"><span class="cc-camion">${d.camion}<small>${d.camionero||""}</small></span><span class="cc-nivel" data-n="${nivel}" title="${nivel}"></span></div>
+            <div class="cc-row"><span>Sal hoy</span><b>${sal} Tn</b></div>
+            <div class="cc-row"><span>Última carga</span><b>${d.ultimaCargaSilo||"—"} · ${horaCarga}</b></div>
+            <div class="cc-row"><span>Hace</span><b>${haceCarga}</b></div>
+            <div class="cc-row"><span>Tramo</span><b>${d.tramo||"—"}</b></div>
+            <div class="cc-row"><span>Firme</span><b>${tempTxt}${d.riesgoHielo?" ⚠":""}</b></div>
+            <div class="cc-row"><span>Posición</span><b>${hacePos}</b></div>
+            <div class="cc-estado ${estado}">${estadoTxt}</div>
+          </div>`;
+        }).join("");
       }
 
-      if(latlngs.length>0 && supFirstFit){ supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false; }
-    }
+      cont.innerHTML = html;
 
-    // ============ CONTROLES ============
-    function toggleFullscreen(){
-      const el = document.documentElement;
-      try{ if(!document.fullscreenElement) el.requestFullscreen(); else document.exitFullscreen(); }
-      catch(err){ toast("Pantalla completa no disponible", "#ff9500"); }
-    }
-    function centrar(){
-      const entradas = Object.values(supData).filter(d=> d.lat!==undefined && d.lon!==undefined && !isNaN(d.lat) && !isNaN(d.lon));
-      if(entradas.length===0){ toast("No hay posiciones", "#888"); return; }
-      const latlngs = entradas.map(d=>[d.lat,d.lon]);
-      supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false;
+      // Banners igual que camiones
+      const banners = document.getElementById("siloBanners");
+      const items = [];
+      entradas.forEach(d=>{
+        if(d.problema) items.push({camion:d.camion, estado:"problema"});
+        if(d.siloEstado === "cargando") items.push({camion:d.camion, estado:"cargando", silo:d.siloEstadoSilo});
+        else if(d.siloEstado === "saliendo") items.push({camion:d.camion, estado:"saliendo", silo:d.siloEstadoSilo});
+      });
+      const orden = {problema:0, cargando:1, saliendo:2};
+      items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
+      banners.innerHTML = items.map(it=>{
+        let texto = "";
+        if(it.estado === "problema") texto = `${it.camion} tiene problemas`;
+        else if(it.estado === "cargando") texto = `${it.camion} cargando en ${it.silo||"silo"}`;
+        else texto = `${it.camion} saliendo de ${it.silo||"silo"}`;
+        return `<div class="silo-banner ${it.estado}">${texto}</div>`;
+      }).join("");
     }
 
     // ============ ARRANQUE ============
-    function iniciarSupervisor(){
-      if(supPollTimer) clearInterval(supPollTimer);
-      consultarSupervisor();
-      supPollTimer = setInterval(consultarSupervisor, POLL_MS);
+    function iniciarApp(){
+      if(pollTimer) clearInterval(pollTimer);
+      consultarTodo();
+      pollTimer = setInterval(consultarTodo, 10000);
     }
     window.onload = ()=>{
       actualizarEstadoRed();
-      initMap();
-      document.getElementById("supRefreshBtn").onclick = ()=>{ supFirstFit = false; consultarSupervisor(); };
-      document.getElementById("supFullBtn").onclick = toggleFullscreen;
-      document.getElementById("supFitBtn").onclick = centrar;
-      document.getElementById("msgCancelBtn").onclick = cerrarModalMensaje;
-      document.getElementById("msgSendBtn").onclick = enviarMensaje;
-      document.getElementById("msgModal").addEventListener("click",(e)=>{ if(e.target.id === "msgModal") cerrarModalMensaje(); });
+      window.addEventListener("online", ()=>{ actualizarEstadoRed(); consultarTodo(); });
+      window.addEventListener("offline", actualizarEstadoRed);
       iniciarPinGate();
     };
   </script>
