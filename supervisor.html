@@ -211,23 +211,23 @@
       supLayers = L.layerGroup().addTo(supMap);
     }
 
-    // ============ CONSULTA INFLUX: una query por kind, como los camiones ============
-    // Patrón idéntico al de index.html: filter simple, group(columns:["camion"]), last()
+    // ============ CONSULTA INFLUX: mismo patrón que los camiones ============
+    // Filtro por kind + filtro por _field + group(camion,kind) + last()
     async function consultarSupervisor(){
       if(!navigator.onLine) return;
       try{
-        // Temperatura: última posición y temperatura del firme
-        await queryUltimoPorCamion(`r.kind=="temperatura"`, "temperatura");
-        // Carga de sal: última carga
-        await queryUltimoPorCamion(`r.kind=="carga_sal"`, "carga_sal");
-        // Nivel de tramo
-        await queryUltimoPorCamion(`r.kind=="nivel_tramo"`, "nivel_tramo");
-        // Tramo
-        await queryUltimoPorCamion(`r.kind=="tramo"`, "tramo");
-        // Problema
-        await queryUltimoPorCamion(`r.kind=="problema"`, "problema");
-        // Silo estado
-        await queryUltimoPorCamion(`r.kind=="silo_estado"`, "silo_estado");
+        // silo_estado (field: estado) — idéntico a como lo leen los camiones
+        await queryCampo(`r.kind=="silo_estado"`, `r._field=="estado"`, "silo_estado");
+        // problema (field: problemaActivo) — idéntico a como lo leen los camiones
+        await queryCampo(`r.kind=="problema"`, `r._field=="problemaActivo"`, "problema");
+        // nivel_tramo (field: nivel)
+        await queryCampo(`r.kind=="nivel_tramo"`, `r._field=="nivel"`, "nivel_tramo");
+        // tramo (field: tramo)
+        await queryCampo(`r.kind=="tramo"`, `r._field=="tramo"`, "tramo");
+        // carga_sal (field: fraccion)
+        await queryCampo(`r.kind=="carga_sal"`, `r._field=="fraccion"`, "carga_sal");
+        // temperatura (varios fields)
+        await queryCampo(`r.kind=="temperatura"`, `r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo"`, "temperatura");
 
         await cargarSalPorCamionHoy();
         await consultarMensajesYacks();
@@ -235,9 +235,13 @@
       }catch(err){ console.warn("Error consulta:", err); }
     }
 
-    // Query simple, idéntica en forma a la que usan los camiones
-    async function queryUltimoPorCamion(filtroKind, kind){
-      const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and ${filtroKind}) |> group(columns:["camion"]) |> last()`;
+    async function queryCampo(filtroKind, filtroField, kind){
+      const flux = `from(bucket:"${INFLUX_BUCKET}")
+        |> range(start: -12h)
+        |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and ${filtroKind})
+        |> filter(fn:(r)=> ${filtroField})
+        |> group(columns:["camion","kind"])
+        |> last()`;
       const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
         method:"POST",
         headers:{
