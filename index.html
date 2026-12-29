@@ -38,7 +38,6 @@
     .ice-badge.show{display:inline-block;animation:pulse 1.6s infinite}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
-    /* ===== Contador de sal (simplificado) ===== */
     #saltCounterFixed{
       position:absolute;top:60px;left:0;right:0;z-index:900;
       background:rgba(27,27,29,.92);backdrop-filter:blur(8px);
@@ -50,27 +49,15 @@
     #saltCounterFixed .edit-btn{background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:6px 12px;font-size:.75rem;cursor:pointer;white-space:nowrap}
     #saltCounterFixed .edit-btn:active{opacity:.6}
 
-    /* ===== Nivel de complejidad del tramo ===== */
-    #nivelTramo{
-      position:absolute;top:110px;left:0;right:0;z-index:870;
-      padding:8px 16px;display:flex;gap:8px;justify-content:center;
-    }
-    .nivel-btn{
-      flex:1;max-width:110px;padding:14px 6px;border-radius:12px;border:2px solid #444;
-      background:#2c2c2e;color:#ddd;font-weight:800;font-size:.95rem;cursor:pointer;
-      text-align:center;transition:transform .1s,border-color .2s;
-    }
+    #nivelTramo{position:absolute;top:110px;left:0;right:0;z-index:870;padding:8px 16px;display:flex;gap:8px;justify-content:center}
+    .nivel-btn{flex:1;max-width:110px;padding:14px 6px;border-radius:12px;border:2px solid #444;background:#2c2c2e;color:#ddd;font-weight:800;font-size:.95rem;cursor:pointer;text-align:center;transition:transform .1s,border-color .2s}
     .nivel-btn:active{transform:scale(.96)}
     .nivel-btn[data-n="amarillo"].active{background:#ffd60a;border-color:#ffd60a;color:#111}
     .nivel-btn[data-n="naranja"].active{background:#ff9500;border-color:#ff9500;color:#111}
     .nivel-btn[data-n="rojo"].active{background:#ff3b30;border-color:#ff3b30;color:#fff}
     .nivel-btn[data-n="negro"].active{background:#000;border-color:#666;color:#fff}
 
-    /* ===== Banners de estado de silo / problema (abajo) ===== */
-    #siloBanners{
-      position:absolute;bottom:100px;left:0;right:0;z-index:880;
-      display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none;
-    }
+    #siloBanners{position:absolute;bottom:100px;left:0;right:0;z-index:880;display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none}
     .silo-banner{padding:8px 12px;border-radius:8px;font-weight:700;text-align:center;font-size:.9rem;animation:pulse 1.2s infinite}
     .silo-banner.cargando{background:rgba(255,235,150,.25);border:1px solid #ffe680;color:#ffe680}
     .silo-banner.saliendo{background:rgba(200,200,200,.18);border:1px solid #c8c8c8;color:#c8c8c8}
@@ -82,17 +69,11 @@
 
     .fab{position:absolute;bottom:30px;right:30px;width:56px;height:56px;border-radius:50%;background:rgba(40,40,40,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#ddd;border:1px solid rgba(255,255,255,.2);font-size:1.3rem;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:2000;display:flex;justify-content:center;align-items:center;cursor:pointer;transition:transform .15s,background .2s;font-family:monospace}
     .fab:active{transform:scale(.92);background:rgba(60,60,60,.9)}
-
-    /* SAL: gris claro, texto gris oscuro */
     .fab-salt{right:100px;background:#d8d8d8;color:#333;border-color:rgba(0,0,0,.15);font-size:1rem;font-family:system-ui}
     .fab-salt:active{background:#c4c4c4}
-
-    /* PROBLEMA */
     .fab-problema{right:170px;background:rgba(255,59,48,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1.1rem;font-family:system-ui}
     .fab-problema:active{background:rgba(255,59,48,1)}
     .fab-problema.activo{background:#ff3b30;box-shadow:0 0 0 3px rgba(255,59,48,.4)}
-
-    /* TRAMO: gris oscuro, texto gris claro */
     .fab-tramo{right:240px;background:#3a3a3c;color:#c8c8c8;border-color:rgba(255,255,255,.15);font-size:.75rem;font-family:system-ui;width:auto;min-width:56px;padding:0 10px;border-radius:28px}
     .fab-tramo:active{background:#2c2c2e}
     .fab-tramo.activo{background:#3a3a3c;color:#c8c8c8;box-shadow:0 0 0 3px rgba(200,200,200,.35)}
@@ -102,7 +83,6 @@
     .sidebar-header{padding:20px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center}
     .sidebar-content{padding:20px;overflow-y:auto;flex:1}
     .close-btn{background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer}
-
     .form-group{margin-bottom:20px}
     .form-group label{display:block;font-size:.9rem;color:var(--text-muted);margin-bottom:8px}
     .form-group input,.form-group select{width:100%;padding:12px;border-radius:8px;border:1px solid #444;background:#2c2c2e;color:#fff;font-size:1rem}
@@ -112,13 +92,11 @@
     .btn-success{background:var(--success);color:#fff}
     .btn-danger{background:var(--danger);color:#fff}
     .btn:disabled{background:#444;color:#888;cursor:not-allowed}
-
     .overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:2500;display:none;opacity:0;transition:opacity .3s}
     .overlay.active{display:block;opacity:1}
     .pending-alert{background:rgba(255,204,0,.2);border:1px solid var(--warning);color:var(--warning);padding:8px 12px;border-radius:8px;font-size:.85rem;margin-bottom:15px;display:none}
     .pending-alert.show{display:flex;justify-content:space-between;align-items:center}
 
-    /* ===== MODALES ===== */
     .modal{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:4000;display:none;align-items:center;justify-content:center;padding:20px}
     .modal.open{display:flex}
     .modal-card{background:#1c1c1e;border:1px solid #333;border-radius:18px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -148,7 +126,6 @@
     .tramo-btn:active{transform:scale(.97)}
     .tramo-btn.selected{border-color:var(--primary);background:#0a3d66;color:#fff}
 
-    /* ===== Pantalla PIN ===== */
     #pinGate{position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
     #pinGate.hidden{display:none}
     #pinGate .pin-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;text-align:center}
@@ -162,32 +139,40 @@
     #pinGate .pin-key.del{color:var(--warning)}
     #pinGate .pin-error{color:var(--danger);font-size:.85rem;margin-top:16px;height:20px;text-align:center}
 
+    #msgBanner{
+      position:fixed;top:0;left:0;right:0;z-index:9500;
+      background:rgba(0,122,255,.95);color:#fff;padding:14px 18px;
+      display:none;align-items:center;justify-content:space-between;gap:12px;
+      font-weight:700;font-size:1rem;cursor:pointer;
+      animation:pulse 1s infinite;
+      box-shadow:0 4px 16px rgba(0,0,0,.5);
+    }
+    #msgBanner.show{display:flex}
+    #msgBanner .msg-txt{flex:1}
+    #msgBanner .msg-tap{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;font-size:.8rem;font-weight:700;white-space:nowrap}
+
     .toast{position:absolute;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(52,199,89,.95);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;z-index:5000;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;font-size:.95rem}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   </style>
 </head>
 <body>
 
-  <!-- Pantalla PIN de acceso -->
+  <div id="msgBanner">
+    <div class="msg-txt" id="msgBannerTxt"></div>
+    <div class="msg-tap">Pulsa para confirmar</div>
+  </div>
+
   <div id="pinGate">
     <div class="pin-title">Vialidad Invernal Pro</div>
     <div class="pin-sub">Introduce el PIN de acceso</div>
     <div class="pin-dots" id="pinDots">
-      <div class="pin-dot"></div>
-      <div class="pin-dot"></div>
-      <div class="pin-dot"></div>
-      <div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div>
     </div>
     <div class="pin-pad" id="pinPad">
-      <div class="pin-key" data-k="1">1</div>
-      <div class="pin-key" data-k="2">2</div>
-      <div class="pin-key" data-k="3">3</div>
-      <div class="pin-key" data-k="4">4</div>
-      <div class="pin-key" data-k="5">5</div>
-      <div class="pin-key" data-k="6">6</div>
-      <div class="pin-key" data-k="7">7</div>
-      <div class="pin-key" data-k="8">8</div>
-      <div class="pin-key" data-k="9">9</div>
+      <div class="pin-key" data-k="1">1</div><div class="pin-key" data-k="2">2</div><div class="pin-key" data-k="3">3</div>
+      <div class="pin-key" data-k="4">4</div><div class="pin-key" data-k="5">5</div><div class="pin-key" data-k="6">6</div>
+      <div class="pin-key" data-k="7">7</div><div class="pin-key" data-k="8">8</div><div class="pin-key" data-k="9">9</div>
       <div class="pin-key" data-k="c" style="visibility:hidden">C</div>
       <div class="pin-key" data-k="0">0</div>
       <div class="pin-key del" data-k="del">⌫</div>
@@ -219,12 +204,8 @@
   </div>
 
   <div id="siloBanners"></div>
-
   <div id="viewVisor"></div>
-
-  <div id="viewMapa">
-    <div id="map"></div>
-  </div>
+  <div id="viewMapa"><div id="map"></div></div>
 
   <button class="fab fab-salt" id="saltBtn">SAL</button>
   <button class="fab fab-problema" id="problemaBtn">⚠</button>
@@ -233,7 +214,6 @@
 
   <div class="overlay" id="overlay"></div>
 
-  <!-- Modal inicio de jornada -->
   <div class="modal" id="jornadaModal">
     <div class="modal-card">
       <div class="modal-title">Inicio de jornada</div>
@@ -249,7 +229,6 @@
     </div>
   </div>
 
-  <!-- Modal carga de sal -->
   <div class="modal" id="saltModal">
     <div class="modal-card">
       <div class="modal-title">Carga de sal</div>
@@ -266,7 +245,6 @@
     </div>
   </div>
 
-  <!-- Modal editar cargas de sal -->
   <div class="modal" id="saltEditModal">
     <div class="modal-card">
       <div class="modal-title">Cargas de la jornada</div>
@@ -278,7 +256,6 @@
     </div>
   </div>
 
-  <!-- Modal selección de tramo -->
   <div class="modal" id="tramoModal">
     <div class="modal-card">
       <div class="modal-title">Tramo</div>
@@ -302,18 +279,15 @@
         <span>⚠️ <b id="pendingCount">0</b> datos pendientes</span>
         <button id="syncNowBtn" class="btn btn-primary" style="width:auto;padding:5px 10px;margin:0;font-size:.8rem">Subir ahora</button>
       </div>
-
       <div class="form-group">
         <label>Jornada activa</label>
         <div id="jornadaInfo" style="font-size:.9rem;color:#c9f5d8;background:#0f2a1a;border:1px solid #2e7d4f;border-radius:8px;padding:10px;margin-bottom:8px">—</div>
         <button id="closeJornadaBtn" class="btn btn-danger" style="background:none;border:1px solid var(--danger);color:var(--danger)">Cerrar jornada</button>
       </div>
-
       <div class="form-group">
         <label>Conexión del Sensor</label>
         <button id="connectBtn" class="btn btn-primary">Conectar Bluetooth</button>
       </div>
-
       <div class="form-group">
         <label>Frecuencia de Captura</label>
         <select id="captureFreqSelect">
@@ -322,7 +296,6 @@
           <option value="30000">Cada 30 segundos</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Frecuencia de Envío a Influx</label>
         <select id="uploadFreqSelect">
@@ -331,7 +304,6 @@
           <option value="300000">Cada 5 minutos</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Ventana de tiempo en Mapa</label>
         <select id="mapWindowSelect">
@@ -341,15 +313,12 @@
           <option value="120">Últimas 2 horas</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Control de Registro</label>
         <button id="startBtn" class="btn btn-success" disabled>Iniciar</button>
         <button id="stopBtn" class="btn btn-danger" style="display:none">Detener</button>
       </div>
-
       <hr style="border-color:#333;margin:20px 0">
-
       <div class="form-group">
         <label>Descargar Histórico (Local)</label>
         <input type="datetime-local" id="startDate">
@@ -357,7 +326,6 @@
         <button id="downloadCsvBtn" class="btn btn-primary" style="margin-top:10px">Descargar CSV</button>
         <button id="downloadGeoJsonBtn" class="btn btn-primary">Descargar GeoJSON</button>
       </div>
-
       <hr style="border-color:#333;margin:20px 0">
       <button id="clearLocalBtn" class="btn btn-danger" style="background:none;border:1px solid var(--danger);color:var(--danger)">Borrar Datos Locales</button>
       <div id="logBox" style="margin-top:20px;font-size:.7rem;color:#888;height:100px;overflow-y:auto;font-family:monospace"></div>
@@ -376,15 +344,12 @@
     const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
-    // ============ PIN DE ACCESO ============
-    const PIN_ACCESO = "2468";     // ← cambia aquí el PIN
+    const PIN_ACCESO = "9911";
     const PIN_LEN = 4;
     let pinBuffer = "";
 
-    // ============ UMBRALES RIESGO HIELO ============
     const UMBRALES = { tObjHielo:0, tAmbHielo:2, tObjOff:0.5, tAmbOff:2.5 };
 
-    // ============ OPCIONES JORNADA ============
     const CAMIONES   = ["C1","C2","C3","C4","C5"];
     const CAMIONEROS = ["Julio","Iván","Eduardo","Leandro"];
     const SILOS      = ["Lavaler 1","Lavaler 2","Villoslada","Patero","Ausejo","Calahorra"];
@@ -392,14 +357,10 @@
       {key:"1/4", label:"1/4"},{key:"1/3", label:"1/3"},{key:"1/2", label:"1/2"},
       {key:"2/3", label:"2/3"},{key:"3/4", label:"3/4"},{key:"1", label:"1 (lleno)"}
     ];
-
     const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
     const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
-
-    // ============ TRAMOS ============
     const TRAMOS = ["264-268","268-274","274-278","274-299"];
 
-    // ============ GEOCERCA DE SILOS (EDITAR COORDENADAS REALES) ============
     const SILOS_GEO = [
       { nombre:"Lavaler 1",  lat:42.4596, lon:-2.4485 },
       { nombre:"Lavaler 2",  lat:42.4596, lon:-2.4485 },
@@ -416,48 +377,37 @@
     const SILO_REFRESCO_MS      = 30000;
     const SILO_CADUCIDAD_MS     = 3*60*1000;
     const SILO_POLL_MS          = 15000;
-
     const PROBLEMA_REFRESCO_MS  = 30000;
     const PROBLEMA_CADUCIDAD_MS = 3*60*1000;
 
-    // ============ ESTADO ============
     let device, characteristic;
     let tempObj = null, tempAmb = null;
     let riesgoHielo = false;
     let captureTimer = null, uploadTimer = null, reconnectInterval = null, wakeLock = null;
     let gpsWatchId = null;
-
     let map = null, mapLayersGroup = null, mapHistory = [];
     let mapWindowMinutes = 30;
     let isMapView = false;
-
     const DB_NAME = "VialidadInvernalDB", STORE_NAME = "registros";
     let db = null;
-
     let lastKnownPos = null;
     let lastGpsSpeedKmh = null;
-
     let jornada = null;
     let saltToday = [];
-
     let selSilo = null, selFrac = null;
     let selCamion = null, selCamionero = null;
-
     let nivelTramoActual = null;
     let tramoActual = null;
-
     let problemaActivo = false;
     let problemaUltimoRefresco = 0;
     let problemaRefreshTimer = null;
-
-    let siloState = {
-      dentroDe: null, inicioParada: null, refPos: null,
-      cargando: false, ultimoRefresco: 0, saliendoHasta: 0, saliendoSilo: null
-    };
-
+    let siloState = { dentroDe:null, inicioParada:null, refPos:null, cargando:false, ultimoRefresco:0, saliendoHasta:0, saliendoSilo:null };
     let silosRemotos = {};
     let problemasRemotos = {};
     let pollSilosTimer = null;
+    let msgPollTimer = null;
+    let mensajesPendientes = [];
+    let msgMostradoId = null;
 
     // ============ INDEXEDDB ============
     function initDB(){
@@ -465,9 +415,7 @@
         const req = indexedDB.open(DB_NAME,1);
         req.onupgradeneeded = (e)=>{
           const d = e.target.result;
-          if(!d.objectStoreNames.contains(STORE_NAME)){
-            d.createObjectStore(STORE_NAME,{keyPath:"id",autoIncrement:true});
-          }
+          if(!d.objectStoreNames.contains(STORE_NAME)){ d.createObjectStore(STORE_NAME,{keyPath:"id",autoIncrement:true}); }
         };
         req.onsuccess = (e)=>{ db = e.target.result; resolve(); };
         req.onerror = (e)=> reject(e.target.error);
@@ -514,29 +462,17 @@
 
     // ============ PIN ============
     function actualizarPinDots(){
-      document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{
-        d.classList.toggle("filled", i < pinBuffer.length);
-      });
+      document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{ d.classList.toggle("filled", i < pinBuffer.length); });
     }
-    function mostrarErrorPin(msg){
-      document.getElementById("pinError").textContent = msg || "";
-    }
-    function resetPin(){
-      pinBuffer = "";
-      actualizarPinDots();
-      mostrarErrorPin("");
-    }
+    function mostrarErrorPin(msg){ document.getElementById("pinError").textContent = msg || ""; }
+    function resetPin(){ pinBuffer = ""; actualizarPinDots(); mostrarErrorPin(""); }
     function comprobarPin(){
       if(pinBuffer === PIN_ACCESO){
         sessionStorage.setItem("pinOk","1");
         document.getElementById("pinGate").classList.add("hidden");
         resetPin();
         iniciarAplicacion();
-      }else{
-        mostrarErrorPin("PIN incorrecto");
-        pinBuffer = "";
-        actualizarPinDots();
-      }
+      }else{ mostrarErrorPin("PIN incorrecto"); pinBuffer=""; actualizarPinDots(); }
     }
     function iniciarPinGate(){
       if(sessionStorage.getItem("pinOk") === "1"){
@@ -548,17 +484,10 @@
       document.querySelectorAll("#pinPad .pin-key").forEach(k=>{
         k.onclick = ()=>{
           const v = k.dataset.k;
-          if(v === "del"){
-            pinBuffer = pinBuffer.slice(0,-1);
-            actualizarPinDots();
-            mostrarErrorPin("");
-            return;
-          }
+          if(v === "del"){ pinBuffer = pinBuffer.slice(0,-1); actualizarPinDots(); mostrarErrorPin(""); return; }
           if(v === "c"){ resetPin(); return; }
           if(pinBuffer.length >= PIN_LEN) return;
-          pinBuffer += v;
-          actualizarPinDots();
-          mostrarErrorPin("");
+          pinBuffer += v; actualizarPinDots(); mostrarErrorPin("");
           if(pinBuffer.length === PIN_LEN) setTimeout(comprobarPin, 120);
         };
       });
@@ -566,10 +495,7 @@
 
     // ============ JORNADA ============
     function cargarJornada(){
-      try{
-        const raw = localStorage.getItem("jornadaActiva");
-        if(raw) jornada = JSON.parse(raw);
-      }catch{ jornada = null; }
+      try{ const raw = localStorage.getItem("jornadaActiva"); if(raw) jornada = JSON.parse(raw); }catch{ jornada = null; }
       actualizarUIJornada();
     }
     function guardarJornada(){
@@ -582,47 +508,33 @@
       if(jornada){
         const ini = new Date(jornada.inicioISO);
         el.textContent = `${jornada.camion} · ${jornada.camionero} · desde ${ini.toLocaleTimeString()}`;
-      }else{
-        el.textContent = "Sin jornada activa";
-      }
+      }else{ el.textContent = "Sin jornada activa"; }
     }
-    function abrirModalJornada(){
-      selCamion = null; selCamionero = null;
-      renderModalJornada();
-      document.getElementById("jornadaModal").classList.add("open");
-    }
-    function cerrarModalJornada(){
-      document.getElementById("jornadaModal").classList.remove("open");
-    }
+    function abrirModalJornada(){ selCamion = null; selCamionero = null; renderModalJornada(); document.getElementById("jornadaModal").classList.add("open"); }
+    function cerrarModalJornada(){ document.getElementById("jornadaModal").classList.remove("open"); }
     function renderModalJornada(){
-      const cg = document.getElementById("camionGrid");
-      cg.innerHTML = "";
+      const cg = document.getElementById("camionGrid"); cg.innerHTML = "";
       CAMIONES.forEach(c=>{
         const b = document.createElement("div");
-        b.className = "choice-btn" + (selCamion===c?" selected":"");
-        b.textContent = c;
-        b.onclick = ()=>{ selCamion = c; renderModalJornada(); };
-        cg.appendChild(b);
+        b.className = "choice-btn" + (selCamion===c?" selected":""); b.textContent = c;
+        b.onclick = ()=>{ selCamion = c; renderModalJornada(); }; cg.appendChild(b);
       });
-      const ng = document.getElementById("camioneroGrid");
-      ng.innerHTML = "";
+      const ng = document.getElementById("camioneroGrid"); ng.innerHTML = "";
       CAMIONEROS.forEach(n=>{
         const b = document.createElement("div");
-        b.className = "choice-btn" + (selCamionero===n?" selected":"");
-        b.textContent = n;
-        b.onclick = ()=>{ selCamionero = n; renderModalJornada(); };
-        ng.appendChild(b);
+        b.className = "choice-btn" + (selCamionero===n?" selected":""); b.textContent = n;
+        b.onclick = ()=>{ selCamionero = n; renderModalJornada(); }; ng.appendChild(b);
       });
       document.getElementById("jornadaStartBtn").disabled = !(selCamion && selCamionero);
     }
     document.getElementById("jornadaStartBtn").onclick = ()=>{
       if(!selCamion || !selCamionero) return;
       jornada = { camion:selCamion, camionero:selCamionero, inicioISO:new Date().toISOString() };
-      guardarJornada();
-      cerrarModalJornada();
+      guardarJornada(); cerrarModalJornada();
       toast(`Jornada iniciada · ${jornada.camion} · ${jornada.camionero}`);
       log(`Jornada iniciada: ${jornada.camion} / ${jornada.camionero}`);
       refrescarContadorSal();
+      iniciarPollMensajes();
     };
     document.getElementById("jornadaCancelBtn").onclick = ()=>{
       cerrarModalJornada();
@@ -631,211 +543,92 @@
     document.getElementById("closeJornadaBtn").onclick = ()=>{
       if(!jornada){ alert("No hay jornada activa"); return; }
       if(confirm(`¿Cerrar jornada de ${jornada.camion} / ${jornada.camionero}?`)){
-        jornada = null;
-        guardarJornada();
-        saltToday = [];
-        renderContadorSal();
-        nivelTramoActual = null;
-        guardarNivelTramo();
-        renderNivelTramo();
-        tramoActual = null;
-        guardarTramo();
-        renderTramoBtn();
-        problemaActivo = false;
-        detenerProblemaTimer();
-        const pb = document.getElementById("problemaBtn");
-        if(pb) pb.classList.remove("activo");
+        jornada = null; guardarJornada(); saltToday = []; renderContadorSal();
+        nivelTramoActual = null; guardarNivelTramo(); renderNivelTramo();
+        tramoActual = null; guardarTramo(); renderTramoBtn();
+        problemaActivo = false; detenerProblemaTimer();
+        const pb = document.getElementById("problemaBtn"); if(pb) pb.classList.remove("activo");
         renderBanners();
-        log("Jornada cerrada");
-        abrirModalJornada();
+        log("Jornada cerrada"); abrirModalJornada();
       }
     };
 
-    // ============ NIVEL DE TRAMO ============
-    function cargarNivelTramo(){
-      try{
-        const raw = localStorage.getItem("nivelTramo");
-        nivelTramoActual = raw ? JSON.parse(raw) : null;
-      }catch{ nivelTramoActual = null; }
-      renderNivelTramo();
-    }
-    function guardarNivelTramo(){
-      if(nivelTramoActual) localStorage.setItem("nivelTramo", JSON.stringify(nivelTramoActual));
-      else localStorage.removeItem("nivelTramo");
-    }
-    function renderNivelTramo(){
-      document.querySelectorAll(".nivel-btn").forEach(b=>{
-        b.classList.toggle("active", b.dataset.n === nivelTramoActual);
-      });
-    }
+    // ============ NIVEL TRAMO ============
+    function cargarNivelTramo(){ try{ const raw = localStorage.getItem("nivelTramo"); nivelTramoActual = raw ? JSON.parse(raw) : null; }catch{ nivelTramoActual = null; } renderNivelTramo(); }
+    function guardarNivelTramo(){ if(nivelTramoActual) localStorage.setItem("nivelTramo", JSON.stringify(nivelTramoActual)); else localStorage.removeItem("nivelTramo"); }
+    function renderNivelTramo(){ document.querySelectorAll(".nivel-btn").forEach(b=>{ b.classList.toggle("active", b.dataset.n === nivelTramoActual); }); }
     function iniciarNivelTramo(){
       document.querySelectorAll(".nivel-btn").forEach(b=>{
         b.onclick = ()=>{
           if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
           const n = b.dataset.n;
           nivelTramoActual = (nivelTramoActual === n) ? null : n;
-          guardarNivelTramo();
-          renderNivelTramo();
-          publicarNivelTramo(nivelTramoActual);
+          guardarNivelTramo(); renderNivelTramo(); publicarNivelTramo(nivelTramoActual);
         };
       });
       renderNivelTramo();
     }
     async function publicarNivelTramo(nivel){
       if(!jornada) return;
-      const reg = {
-        kind:"nivel_tramo",
-        time: new Date().toISOString(),
-        nivel: nivel || "ninguno",
-        camion: jornada.camion,
-        camionero: jornada.camionero,
-        lat: lastKnownPos ? lastKnownPos.lat : null,
-        lon: lastKnownPos ? lastKnownPos.lon : null,
-        acc: lastKnownPos ? lastKnownPos.acc : null
-      };
-      try{
-        if(navigator.onLine){
-          const ok = await enviarRegistroInflux(reg);
-          if(ok){ log(`Nivel tramo publicado: ${reg.nivel}`); return; }
-        }
-      }catch{}
-      await guardarRegistro(reg);
-      await actualizarUIPendientes();
-      log(`Nivel tramo encolado: ${reg.nivel}`);
+      const reg = { kind:"nivel_tramo", time:new Date().toISOString(), nivel:nivel||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
+      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Nivel tramo publicado: ${reg.nivel}`); return; } } }catch{}
+      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Nivel tramo encolado: ${reg.nivel}`);
     }
 
     // ============ TRAMO ============
-    function cargarTramo(){
-      try{
-        const raw = localStorage.getItem("tramoActual");
-        tramoActual = raw ? JSON.parse(raw) : null;
-      }catch{ tramoActual = null; }
-      renderTramoBtn();
-    }
-    function guardarTramo(){
-      if(tramoActual) localStorage.setItem("tramoActual", JSON.stringify(tramoActual));
-      else localStorage.removeItem("tramoActual");
-    }
+    function cargarTramo(){ try{ const raw = localStorage.getItem("tramoActual"); tramoActual = raw ? JSON.parse(raw) : null; }catch{ tramoActual = null; } renderTramoBtn(); }
+    function guardarTramo(){ if(tramoActual) localStorage.setItem("tramoActual", JSON.stringify(tramoActual)); else localStorage.removeItem("tramoActual"); }
     function renderTramoBtn(){
-      const btn = document.getElementById("tramoBtn");
-      if(!btn) return;
-      if(tramoActual){
-        btn.textContent = tramoActual;
-        btn.classList.add("activo");
-      }else{
-        btn.textContent = "TRAMO";
-        btn.classList.remove("activo");
-      }
+      const btn = document.getElementById("tramoBtn"); if(!btn) return;
+      if(tramoActual){ btn.textContent = tramoActual; btn.classList.add("activo"); }
+      else{ btn.textContent = "TRAMO"; btn.classList.remove("activo"); }
     }
-    function abrirModalTramo(){
-      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
-      renderTramoGrid();
-      document.getElementById("tramoModal").classList.add("open");
-    }
-    function cerrarModalTramo(){
-      document.getElementById("tramoModal").classList.remove("open");
-    }
+    function abrirModalTramo(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } renderTramoGrid(); document.getElementById("tramoModal").classList.add("open"); }
+    function cerrarModalTramo(){ document.getElementById("tramoModal").classList.remove("open"); }
     function renderTramoGrid(){
-      const g = document.getElementById("tramoGrid");
-      if(!g) return;
-      g.innerHTML = "";
+      const g = document.getElementById("tramoGrid"); if(!g) return; g.innerHTML = "";
       TRAMOS.forEach(t=>{
         const b = document.createElement("div");
-        b.className = "tramo-btn" + (tramoActual===t?" selected":"");
-        b.textContent = t;
+        b.className = "tramo-btn" + (tramoActual===t?" selected":""); b.textContent = t;
         b.onclick = ()=>{
           tramoActual = (tramoActual === t) ? null : t;
-          guardarTramo();
-          renderTramoBtn();
-          renderTramoGrid();
-          publicarTramo(tramoActual);
-          if(tramoActual) toast(`Tramo: ${tramoActual}`, "#007aff");
-          else toast("Tramo desactivado", "#888");
+          guardarTramo(); renderTramoBtn(); renderTramoGrid(); publicarTramo(tramoActual);
+          if(tramoActual) toast(`Tramo: ${tramoActual}`, "#007aff"); else toast("Tramo desactivado", "#888");
         };
         g.appendChild(b);
       });
     }
     async function publicarTramo(tramo){
       if(!jornada) return;
-      const reg = {
-        kind:"tramo",
-        time: new Date().toISOString(),
-        tramo: tramo || "ninguno",
-        camion: jornada.camion,
-        camionero: jornada.camionero,
-        lat: lastKnownPos ? lastKnownPos.lat : null,
-        lon: lastKnownPos ? lastKnownPos.lon : null,
-        acc: lastKnownPos ? lastKnownPos.acc : null
-      };
-      try{
-        if(navigator.onLine){
-          const ok = await enviarRegistroInflux(reg);
-          if(ok){ log(`Tramo publicado: ${reg.tramo}`); return; }
-        }
-      }catch{}
-      await guardarRegistro(reg);
-      await actualizarUIPendientes();
-      log(`Tramo encolado: ${reg.tramo}`);
+      const reg = { kind:"tramo", time:new Date().toISOString(), tramo:tramo||"ninguno", camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
+      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Tramo publicado: ${reg.tramo}`); return; } } }catch{}
+      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Tramo encolado: ${reg.tramo}`);
     }
 
     // ============ PROBLEMAS ============
     async function publicarProblema(activo){
       if(!jornada) return;
-      const reg = {
-        kind:"problema",
-        time: new Date().toISOString(),
-        activo: activo ? 1 : 0,
-        camion: jornada.camion,
-        camionero: jornada.camionero,
-        lat: lastKnownPos ? lastKnownPos.lat : null,
-        lon: lastKnownPos ? lastKnownPos.lon : null,
-        acc: lastKnownPos ? lastKnownPos.acc : null
-      };
-      try{
-        if(navigator.onLine){
-          const ok = await enviarRegistroInflux(reg);
-          if(ok){ log(`Problema ${activo?"activado":"desactivado"}`); return; }
-        }
-      }catch{}
-      await guardarRegistro(reg);
-      await actualizarUIPendientes();
-      log(`Problema ${activo?"activado":"desactivado"} (encolado)`);
+      const reg = { kind:"problema", time:new Date().toISOString(), activo:activo?1:0, camion:jornada.camion, camionero:jornada.camionero, lat:lastKnownPos?lastKnownPos.lat:null, lon:lastKnownPos?lastKnownPos.lon:null, acc:lastKnownPos?lastKnownPos.acc:null };
+      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Problema ${activo?"activado":"desactivado"}`); return; } } }catch{}
+      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Problema ${activo?"activado":"desactivado"} (encolado)`);
     }
     function iniciarProblemaTimer(){
       if(problemaRefreshTimer) clearInterval(problemaRefreshTimer);
-      problemaRefreshTimer = setInterval(()=>{
-        if(problemaActivo){
-          publicarProblema(true);
-          problemaUltimoRefresco = Date.now();
-        }
-      }, PROBLEMA_REFRESCO_MS);
+      problemaRefreshTimer = setInterval(()=>{ if(problemaActivo){ publicarProblema(true); problemaUltimoRefresco = Date.now(); } }, PROBLEMA_REFRESCO_MS);
     }
-    function detenerProblemaTimer(){
-      if(problemaRefreshTimer){ clearInterval(problemaRefreshTimer); problemaRefreshTimer=null; }
-    }
+    function detenerProblemaTimer(){ if(problemaRefreshTimer){ clearInterval(problemaRefreshTimer); problemaRefreshTimer=null; } }
     function toggleProblema(){
       if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
       problemaActivo = !problemaActivo;
-      const btn = document.getElementById("problemaBtn");
-      if(btn) btn.classList.toggle("activo", problemaActivo);
-      publicarProblema(problemaActivo);
-      problemaUltimoRefresco = Date.now();
-      if(problemaActivo){
-        iniciarProblemaTimer();
-        toast("Problema marcado", "#ff3b30");
-      }else{
-        detenerProblemaTimer();
-        toast("Problema desmarcado", "#888");
-      }
+      const btn = document.getElementById("problemaBtn"); if(btn) btn.classList.toggle("activo", problemaActivo);
+      publicarProblema(problemaActivo); problemaUltimoRefresco = Date.now();
+      if(problemaActivo){ iniciarProblemaTimer(); toast("Problema marcado", "#ff3b30"); }
+      else{ detenerProblemaTimer(); toast("Problema desmarcado", "#888"); }
       renderBanners();
     }
 
-    // ============ CONTADOR DE SAL (Tn) ============
-    function toneladasDeCarga(carga){
-      const cap = CAPACIDAD_CAMION[carga.camion] || 0;
-      const frac = FRACCION_VALOR[carga.fraccion] || 0;
-      return cap * frac;
-    }
+    // ============ CONTADOR SAL ============
+    function toneladasDeCarga(carga){ const cap = CAPACIDAD_CAMION[carga.camion] || 0; const frac = FRACCION_VALOR[carga.fraccion] || 0; return cap * frac; }
     async function refrescarContadorSal(){
       if(!jornada){ saltToday = []; renderContadorSal(); return; }
       const todos = await obtenerTodos();
@@ -844,72 +637,35 @@
       renderContadorSal();
     }
     function renderContadorSal(){
-      const totalEl = document.getElementById("saltTotal");
-      if(!totalEl) return;
+      const totalEl = document.getElementById("saltTotal"); if(!totalEl) return;
       const totalTn = saltToday.reduce((acc,s)=> acc + toneladasDeCarga(s), 0);
       totalEl.textContent = totalTn.toFixed(1);
     }
 
     // ============ EDITAR / BORRAR CARGAS ============
-    function abrirModalEditarSal(){
-      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); return; }
-      renderSaltList();
-      document.getElementById("saltEditModal").classList.add("open");
-    }
-    function cerrarModalEditarSal(){
-      document.getElementById("saltEditModal").classList.remove("open");
-    }
+    function abrirModalEditarSal(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); return; } renderSaltList(); document.getElementById("saltEditModal").classList.add("open"); }
+    function cerrarModalEditarSal(){ document.getElementById("saltEditModal").classList.remove("open"); }
     function renderSaltList(){
-      const cont = document.getElementById("saltList");
-      if(!cont) return;
-      if(saltToday.length === 0){
-        cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`;
-        return;
-      }
+      const cont = document.getElementById("saltList"); if(!cont) return;
+      if(saltToday.length === 0){ cont.innerHTML = `<div style="text-align:center;color:#888;padding:20px">No hay cargas en la jornada</div>`; return; }
       const lista = [...saltToday].sort((a,b)=> new Date(b.time) - new Date(a.time));
       cont.innerHTML = lista.map(s=>{
-        const f = new Date(s.time);
-        const tn = toneladasDeCarga(s).toFixed(1);
-        return `<div class="salt-item">
-          <div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br>
-            <small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div>
-          <button class="del-btn" data-id="${s.id}">✕</button>
-        </div>`;
+        const f = new Date(s.time); const tn = toneladasDeCarga(s).toFixed(1);
+        return `<div class="salt-item"><div class="info"><b>${s.fraccion==="1"?"1 (lleno)":s.fraccion}</b> · ${s.silo} · ${tn} Tn<br><small style="color:#888">${f.toLocaleTimeString()} · ${s.camion} · ${s.camionero}</small></div><button class="del-btn" data-id="${s.id}">✕</button></div>`;
       }).join("");
-      cont.querySelectorAll(".del-btn").forEach(b=>{
-        b.onclick = ()=> borrarCargaSal(parseInt(b.dataset.id));
-      });
+      cont.querySelectorAll(".del-btn").forEach(b=>{ b.onclick = ()=> borrarCargaSal(parseInt(b.dataset.id)); });
     }
     async function borrarCargaSal(id){
-      const carga = saltToday.find(s=> s.id === id);
-      if(!carga) return;
+      const carga = saltToday.find(s=> s.id === id); if(!carga) return;
       if(!confirm(`¿Anular la carga de ${carga.fraccion} en ${carga.silo}?`)) return;
-
       try{ await borrarRegistro(id); }catch{}
-
-      const anulacion = {
-        kind:"carga_sal_anulada",
-        time: new Date().toISOString(),
-        timeOriginal: carga.time,
-        silo: carga.silo,
-        fraccion: carga.fraccion,
-        camion: carga.camion,
-        camionero: carga.camionero,
-        lat: carga.lat ?? null, lon: carga.lon ?? null, acc: carga.acc ?? null
-      };
+      const anulacion = { kind:"carga_sal_anulada", time:new Date().toISOString(), timeOriginal:carga.time, silo:carga.silo, fraccion:carga.fraccion, camion:carga.camion, camionero:carga.camionero, lat:carga.lat??null, lon:carga.lon??null, acc:carga.acc??null };
       try{
-        if(navigator.onLine){
-          const ok = await enviarRegistroInflux(anulacion);
-          if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); }
-        }else{
-          await guardarRegistro(anulacion);
-          await actualizarUIPendientes();
-        }
+        if(navigator.onLine){ const ok = await enviarRegistroInflux(anulacion); if(!ok){ await guardarRegistro(anulacion); await actualizarUIPendientes(); } }
+        else{ await guardarRegistro(anulacion); await actualizarUIPendientes(); }
       }catch{ await guardarRegistro(anulacion); await actualizarUIPendientes(); }
-
       saltToday = saltToday.filter(s=> s.id !== id);
-      renderContadorSal();
-      renderSaltList();
+      renderContadorSal(); renderSaltList();
       toast(`Carga anulada: ${carga.fraccion} · ${carga.silo}`, "#ff9500");
       log(`Carga sal anulada: ${carga.fraccion} en ${carga.silo}`);
     }
@@ -918,15 +674,12 @@
     async function conectarDispositivo(esReconexion=false){
       if(!device) return;
       try{
-        if(!esReconexion) log("Buscando y conectando sensor...");
-        else log("Intentando reconectar...");
+        if(!esReconexion) log("Buscando y conectando sensor..."); else log("Intentando reconectar...");
         if(device.gatt.connected) return;
-
         const server  = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
         characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
         await characteristic.startNotifications();
-
         characteristic.addEventListener("characteristicvaluechanged",(e)=>{
           const raw = new TextDecoder().decode(e.target.value);
           try{
@@ -935,28 +688,21 @@
             if(typeof data.tAmb==="number") tempAmb = data.tAmb;
             actualizarPantalla();
           }catch{
-            const t = parseFloat(raw);
-            if(!isNaN(t)){ tempObj = t; actualizarPantalla(); }
+            const t = parseFloat(raw); if(!isNaN(t)){ tempObj = t; actualizarPantalla(); }
           }
         });
-
         document.getElementById("statusDot").classList.add('connected');
         document.getElementById("connectBtn").textContent = "Conectado";
         document.getElementById("connectBtn").disabled = true;
         document.getElementById("startBtn").disabled = false;
-
         if(reconnectInterval){ clearInterval(reconnectInterval); reconnectInterval = null; }
         log("Conectado correctamente");
         iniciarTodo();
       }catch(err){
         log("Error conexión: " + err.message);
-        if(!esReconexion){
-          document.getElementById("connectBtn").textContent = "Conectar Bluetooth";
-          document.getElementById("connectBtn").disabled = false;
-        }
+        if(!esReconexion){ document.getElementById("connectBtn").textContent = "Conectar Bluetooth"; document.getElementById("connectBtn").disabled = false; }
       }
     }
-
     document.getElementById("connectBtn").addEventListener("click", async ()=>{
       try{
         device = await navigator.bluetooth.requestDevice({ filters:[{name:STATION}], optionalServices:[SERVICE_UUID] });
@@ -975,43 +721,26 @@
     // ============ RIESGO HIELO ============
     function evaluarRiesgoHielo(){
       if(tempObj === null || tempAmb === null){ riesgoHielo = false; return; }
-      if(!riesgoHielo){
-        if(tempObj <= UMBRALES.tObjHielo && tempAmb <= UMBRALES.tAmbHielo) riesgoHielo = true;
-      }else{
-        if(tempObj > UMBRALES.tObjOff || tempAmb > UMBRALES.tAmbOff) riesgoHielo = false;
-      }
+      if(!riesgoHielo){ if(tempObj <= UMBRALES.tObjHielo && tempAmb <= UMBRALES.tAmbHielo) riesgoHielo = true; }
+      else{ if(tempObj > UMBRALES.tObjOff || tempAmb > UMBRALES.tAmbOff) riesgoHielo = false; }
     }
     function actualizarPantalla(){
       evaluarRiesgoHielo();
       const elObj = document.getElementById("valTempObj");
       const badge = document.getElementById("iceBadge");
-      if(elObj && tempObj!==null){
-        elObj.textContent = tempObj.toFixed(1);
-        elObj.className = "temp-number " + (tempObj<=3?"cold":(tempObj>=30?"hot":"ok"));
-      }
+      if(elObj && tempObj!==null){ elObj.textContent = tempObj.toFixed(1); elObj.className = "temp-number " + (tempObj<=3?"cold":(tempObj>=30?"hot":"ok")); }
       if(badge) badge.classList.toggle("show", riesgoHielo);
     }
 
     // ============ CAPTURA TEMPERATURA ============
     async function capturarYGuardar(){
-      if(tempObj === null) return;
-      if(!jornada) return;
+      if(tempObj === null || !jornada) return;
       navigator.geolocation.getCurrentPosition(async (pos)=>{
         const gps = pos.coords, now = new Date();
-        const registro = {
-          kind:"temperatura",
-          time: now.toISOString(),
-          tObj: tempObj, tAmb: tempAmb,
-          riesgoHielo: riesgoHielo ? 1 : 0,
-          camion: jornada.camion,
-          camionero: jornada.camionero,
-          lat: gps.latitude, lon: gps.longitude, acc: gps.accuracy
-        };
+        const registro = { kind:"temperatura", time:now.toISOString(), tObj:tempObj, tAmb:tempAmb, riesgoHielo:riesgoHielo?1:0, camion:jornada.camion, camionero:jornada.camionero, lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy };
         lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now.getTime()};
-        await guardarRegistro(registro);
-        await actualizarUIPendientes();
-        mapHistory.push(registro);
-        actualizarMapaVisual();
+        await guardarRegistro(registro); await actualizarUIPendientes();
+        mapHistory.push(registro); actualizarMapaVisual();
         log(`Captura guardada (${tempObj.toFixed(1)}°C)${riesgoHielo?" ⚠ HIELO":""}`);
       }, (err)=>log("Error GPS: "+err.message), {enableHighAccuracy:true, timeout:4000});
     }
@@ -1025,111 +754,60 @@
     }
     function siloMasCercano(lat,lon){
       let best=null, bestD=Infinity;
-      SILOS_GEO.forEach(s=>{
-        const d = distanciaMetros(lat,lon,s.lat,s.lon);
-        if(d < bestD){ bestD=d; best=s; }
-      });
+      SILOS_GEO.forEach(s=>{ const d = distanciaMetros(lat,lon,s.lat,s.lon); if(d < bestD){ bestD=d; best=s; } });
       return {silo:best, dist:bestD};
     }
     function iniciarGpsWatch(){
       if(gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
       gpsWatchId = navigator.geolocation.watchPosition((pos)=>{
-        const gps = pos.coords;
-        const now = Date.now();
+        const gps = pos.coords; const now = Date.now();
         const speed = (typeof gps.speed==="number" && !isNaN(gps.speed)) ? gps.speed*3.6 : null;
         lastGpsSpeedKmh = speed;
         lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now};
         evaluarGeocerca(gps.latitude, gps.longitude, speed, now);
       }, (err)=>{}, {enableHighAccuracy:true, maximumAge:2000, timeout:10000});
     }
-    function detenerGpsWatch(){
-      if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; }
-    }
+    function detenerGpsWatch(){ if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; } }
     function evaluarGeocerca(lat, lon, speedKmh, now){
       if(!jornada) return;
       const {silo, dist} = siloMasCercano(lat, lon);
       const dentro = silo && dist <= SILO_RADIO_M;
-
       if(siloState.saliendoHasta && now > siloState.saliendoHasta){
-        siloState.saliendoHasta = 0;
-        siloState.saliendoSilo = null;
-        publicarEstadoSilo("normal", null, lat, lon);
-        renderBanners();
+        siloState.saliendoHasta = 0; siloState.saliendoSilo = null;
+        publicarEstadoSilo("normal", null, lat, lon); renderBanners();
       }
-
       if(!dentro){
         if(siloState.cargando){
           siloState.cargando = false;
           siloState.saliendoHasta = now + SILO_SALIENDO_MS;
           siloState.saliendoSilo = siloState.dentroDe;
-          publicarEstadoSilo("saliendo", siloState.dentroDe, lat, lon);
-          renderBanners();
+          publicarEstadoSilo("saliendo", siloState.dentroDe, lat, lon); renderBanners();
         }
-        siloState.dentroDe = null;
-        siloState.inicioParada = null;
-        siloState.refPos = null;
+        siloState.dentroDe = null; siloState.inicioParada = null; siloState.refPos = null;
         return;
       }
-
       if(siloState.dentroDe !== silo.nombre){
-        siloState.dentroDe = silo.nombre;
-        siloState.inicioParada = null;
-        siloState.refPos = null;
-        siloState.cargando = false;
+        siloState.dentroDe = silo.nombre; siloState.inicioParada = null; siloState.refPos = null; siloState.cargando = false;
       }
-
       const parado = (speedKmh !== null ? speedKmh < SILO_VELOCIDAD_MAX_KMH : true);
-      if(!parado){
-        siloState.inicioParada = null;
-        siloState.refPos = null;
-        return;
-      }
-
-      if(!siloState.inicioParada){
-        siloState.inicioParada = now;
-        siloState.refPos = {lat, lon};
-        return;
-      }
-
+      if(!parado){ siloState.inicioParada = null; siloState.refPos = null; return; }
+      if(!siloState.inicioParada){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; }
       const desp = distanciaMetros(siloState.refPos.lat, siloState.refPos.lon, lat, lon);
-      if(desp > SILO_DESPLAZAMIENTO_MAX_M){
-        siloState.inicioParada = now;
-        siloState.refPos = {lat, lon};
-        return;
-      }
-
+      if(desp > SILO_DESPLAZAMIENTO_MAX_M){ siloState.inicioParada = now; siloState.refPos = {lat, lon}; return; }
       if(now - siloState.inicioParada >= SILO_PARADA_MS){
         if(!siloState.cargando){
-          siloState.cargando = true;
-          siloState.ultimoRefresco = now;
-          publicarEstadoSilo("cargando", silo.nombre, lat, lon);
-          renderBanners();
+          siloState.cargando = true; siloState.ultimoRefresco = now;
+          publicarEstadoSilo("cargando", silo.nombre, lat, lon); renderBanners();
         }else if(now - siloState.ultimoRefresco >= SILO_REFRESCO_MS){
-          siloState.ultimoRefresco = now;
-          publicarEstadoSilo("cargando", silo.nombre, lat, lon);
+          siloState.ultimoRefresco = now; publicarEstadoSilo("cargando", silo.nombre, lat, lon);
         }
       }
     }
     async function publicarEstadoSilo(estado, silo, lat, lon){
       if(!jornada) return;
-      const reg = {
-        kind:"silo_estado",
-        time: new Date().toISOString(),
-        estado: estado,
-        silo: silo || "",
-        camion: jornada.camion,
-        camionero: jornada.camionero,
-        lat: lat ?? null, lon: lon ?? null, acc: null
-      };
-      try{
-        if(navigator.onLine){
-          const ok = await enviarRegistroInflux(reg);
-          if(ok){ log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`); return; }
-        }
-      }catch{}
-      await guardarRegistro(reg);
-      await actualizarUIPendientes();
-      log(`Estado silo encolado: ${estado}${silo?" en "+silo:""}`);
+      const reg = { kind:"silo_estado", time:new Date().toISOString(), estado:estado, silo:silo||"", camion:jornada.camion, camionero:jornada.camionero, lat:lat??null, lon:lon??null, acc:null };
+      try{ if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Estado silo publicado: ${estado}${silo?" en "+silo:""}`); return; } } }catch{}
+      await guardarRegistro(reg); await actualizarUIPendientes(); log(`Estado silo encolado: ${estado}${silo?" en "+silo:""}`);
     }
 
     async function enviarRegistroInflux(reg){
@@ -1139,24 +817,13 @@
         if(reg.tAmb!==null && reg.tAmb!==undefined) fields.push(`tempAmbienteIR=${reg.tAmb}`);
         if(reg.riesgoHielo!==undefined) fields.push(`riesgoHielo=${reg.riesgoHielo}`);
       }
-      if(reg.kind==="carga_sal"){
-        fields.push(`fraccion="${reg.fraccion}"`);
-        fields.push(`silo="${reg.silo}"`);
-        fields.push(`cargaSal=1`);
-      }
-      if(reg.kind==="silo_estado"){
-        fields.push(`estado="${reg.estado}"`);
-        if(reg.silo) fields.push(`silo="${reg.silo}"`);
-      }
+      if(reg.kind==="carga_sal"){ fields.push(`fraccion="${reg.fraccion}"`); fields.push(`silo="${reg.silo}"`); fields.push(`cargaSal=1`); }
+      if(reg.kind==="silo_estado"){ fields.push(`estado="${reg.estado}"`); if(reg.silo) fields.push(`silo="${reg.silo}"`); }
       if(reg.kind==="nivel_tramo"){ fields.push(`nivel="${reg.nivel}"`); }
       if(reg.kind==="tramo"){ fields.push(`tramo="${reg.tramo}"`); }
       if(reg.kind==="problema"){ fields.push(`problemaActivo=${reg.activo}`); }
-      if(reg.kind==="carga_sal_anulada"){
-        fields.push(`cargaSalAnulada=1`);
-        if(reg.silo) fields.push(`silo="${reg.silo}"`);
-        if(reg.fraccion) fields.push(`fraccion="${reg.fraccion}"`);
-        if(reg.timeOriginal) fields.push(`timeOriginal="${reg.timeOriginal}"`);
-      }
+      if(reg.kind==="mensaje_ack"){ fields.push(`msgId=${reg.msgId}`); fields.push(`ack=1`); }
+      if(reg.kind==="carga_sal_anulada"){ fields.push(`cargaSalAnulada=1`); if(reg.silo) fields.push(`silo="${reg.silo}"`); if(reg.fraccion) fields.push(`fraccion="${reg.fraccion}"`); if(reg.timeOriginal) fields.push(`timeOriginal="${reg.timeOriginal}"`); }
       if(reg.lat!==null && reg.lat!==undefined) fields.push(`lat=${reg.lat}`);
       if(reg.lon!==null && reg.lon!==undefined) fields.push(`lon=${reg.lon}`);
       if(reg.acc!==null && reg.acc!==undefined) fields.push(`gpsAccuracy=${reg.acc}`);
@@ -1170,6 +837,7 @@
       if(reg.kind==="nivel_tramo" && reg.nivel) tags.push(`nivel=${reg.nivel}`);
       if(reg.kind==="tramo" && reg.tramo) tags.push(`tramo=${reg.tramo.replace(/-/g,"_")}`);
       if(reg.kind==="carga_sal_anulada" && reg.silo) tags.push(`silo=${reg.silo.replace(/ /g,"_")}`);
+      if(reg.kind==="mensaje_ack") tags.push(`destino=${(reg.destino||"none").replace(/ /g,"_")}`);
 
       const timestampNs = new Date(reg.time).getTime()*1e6;
       const line = `${MEASUREMENT},${tags.join(",")} ${fields.join(",")} ${timestampNs}`;
@@ -1181,54 +849,29 @@
       return res.ok;
     }
 
-    // ============ POLLING ESTADOS ============
-    function iniciarPollSilos(){
-      if(pollSilosTimer) clearInterval(pollSilosTimer);
-      consultarSilosRemotos();
-      pollSilosTimer = setInterval(consultarSilosRemotos, SILO_POLL_MS);
-    }
-    function detenerPollSilos(){
-      if(pollSilosTimer){ clearInterval(pollSilosTimer); pollSilosTimer=null; }
-    }
+    // ============ POLLING SILOS/PROBLEMAS ============
+    function iniciarPollSilos(){ if(pollSilosTimer) clearInterval(pollSilosTimer); consultarSilosRemotos(); pollSilosTimer = setInterval(consultarSilosRemotos, SILO_POLL_MS); }
+    function detenerPollSilos(){ if(pollSilosTimer){ clearInterval(pollSilosTimer); pollSilosTimer=null; } }
     async function consultarSilosRemotos(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}")
-          |> range(start: -10m)
-          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema"))
-          |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo")
-          |> group(columns:["camion","kind"])
-          |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -10m) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="silo_estado" or r.kind=="problema")) |> filter(fn:(r)=> r._field=="estado" or r._field=="problemaActivo") |> group(columns:["camion","kind"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
-          headers:{
-            "Authorization":`Token ${INFLUX_TOKEN}`,
-            "Content-Type":"application/vnd.flux",
-            "Accept":"application/csv"
-          },
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
           body: flux
         });
         if(!res.ok){ log("Error consulta silos: "+res.status); return; }
         const csv = await res.text();
-        parsearSilosCsv(csv);
-        renderBanners();
+        parsearSilosCsv(csv); renderBanners();
       }catch(err){}
     }
     function parsearSilosCsv(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0);
-      if(lines.length < 2) return;
+      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
       const header = lines[0].split(",");
-      const idx = {
-        camion: header.indexOf("camion"),
-        kind:   header.indexOf("kind"),
-        valor:  header.indexOf("_value"),
-        silo:   header.indexOf("silo"),
-        time:   header.indexOf("_time")
-      };
+      const idx = { camion:header.indexOf("camion"), kind:header.indexOf("kind"), valor:header.indexOf("_value"), silo:header.indexOf("silo"), time:header.indexOf("_time") };
       if(idx.valor<0 || idx.camion<0 || idx.kind<0) return;
-
-      const silosNuevos = {};
-      const problemasNuevos = {};
+      const silosNuevos = {}, problemasNuevos = {};
       for(let i=1;i<lines.length;i++){
         const cols = lines[i].split(",");
         if(cols.length <= Math.max(idx.camion, idx.valor, idx.kind)) continue;
@@ -1239,50 +882,89 @@
         const timeStr = idx.time>=0 ? cols[idx.time] : "";
         if(!camion) continue;
         const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-
-        if(kind === "silo_estado"){
-          silosNuevos[camion] = {estado: valor, silo, ts};
-        }else if(kind === "problema"){
-          problemasNuevos[camion] = {activo: valor === "1" || valor === "true", ts};
-        }
+        if(kind === "silo_estado"){ silosNuevos[camion] = {estado:valor, silo, ts}; }
+        else if(kind === "problema"){ problemasNuevos[camion] = {activo:valor==="1"||valor==="true", ts}; }
       }
-      silosRemotos = silosNuevos;
-      problemasRemotos = problemasNuevos;
+      silosRemotos = silosNuevos; problemasRemotos = problemasNuevos;
+    }
+
+    // ============ MENSAJES SUPERVISOR ============
+    function iniciarPollMensajes(){ if(msgPollTimer) clearInterval(msgPollTimer); consultarMensajes(); msgPollTimer = setInterval(consultarMensajes, 10000); }
+    function detenerPollMensajes(){ if(msgPollTimer){ clearInterval(msgPollTimer); msgPollTimer=null; } }
+    async function consultarMensajes(){
+      if(!navigator.onLine || !jornada) return;
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -6h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="mensaje" and r.destino=="${jornada.camion}") |> group() |> last()`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        if(!res.ok) return;
+        const csv = await res.text();
+        parsearMensajesCamion(csv); renderMsgBanner();
+      }catch{}
+    }
+    function parsearMensajesCamion(csv){
+      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
+      const header = lines[0].split(",");
+      const idx = { field:header.indexOf("_field"), valor:header.indexOf("_value"), time:header.indexOf("_time") };
+      if(idx.valor<0) return;
+      const encontrados = {};
+      for(let i=1;i<lines.length;i++){
+        const cols = lines[i].split(",");
+        if(cols.length <= Math.max(idx.valor)) continue;
+        const field = idx.field>=0 ? cols[idx.field] : "";
+        const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
+        const timeStr = idx.time>=0 ? cols[idx.time] : "";
+        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
+        if(!encontrados[ts]) encontrados[ts] = {msgId:ts, texto:"", ts};
+        if(field === "texto") encontrados[ts].texto = valor;
+      }
+      const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
+      mensajesPendientes = Object.values(encontrados)
+        .filter(m=> !confirmados.includes(m.msgId))
+        .sort((a,b)=> a.ts - b.ts);
+    }
+    function renderMsgBanner(){
+      const banner = document.getElementById("msgBanner");
+      const txt = document.getElementById("msgBannerTxt");
+      if(!banner) return;
+      if(mensajesPendientes.length === 0){ banner.classList.remove("show"); msgMostradoId = null; return; }
+      const m = mensajesPendientes[mensajesPendientes.length-1];
+      msgMostradoId = m.msgId;
+      txt.textContent = m.texto || "(mensaje)";
+      banner.classList.add("show");
+    }
+    async function confirmarMensaje(){
+      if(!msgMostradoId) return;
+      const id = msgMostradoId;
+      const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
+      if(!confirmados.includes(id)) confirmados.push(id);
+      localStorage.setItem("msgsConfirmados", JSON.stringify(confirmados));
+      mensajesPendientes = mensajesPendientes.filter(m=> m.msgId !== id);
+      renderMsgBanner();
+      if(jornada){
+        const reg = { kind:"mensaje_ack", time:new Date().toISOString(), msgId:id, destino:jornada.camion, camion:jornada.camion, camionero:jornada.camionero };
+        try{
+          if(navigator.onLine){ const ok = await enviarRegistroInflux(reg); if(ok){ log(`Mensaje ${id} confirmado`); return; } }
+        }catch{}
+        await guardarRegistro(reg); await actualizarUIPendientes(); log(`Mensaje ${id} confirmado (encolado)`);
+      }
+      toast("Mensaje confirmado 👍", "#34c759");
     }
 
     // ============ BANNERS ============
     function renderBanners(){
-      const cont = document.getElementById("siloBanners");
-      if(!cont) return;
-      const ahora = Date.now();
-      const items = [];
-
-      Object.entries(problemasRemotos).forEach(([camion, info])=>{
-        if(ahora - info.ts > PROBLEMA_CADUCIDAD_MS) return;
-        if(info.activo) items.push({camion, estado:"problema"});
-      });
-      if(jornada && problemaActivo){
-        const existe = items.find(i=> i.camion===jornada.camion && i.estado==="problema");
-        if(!existe) items.push({camion:jornada.camion, estado:"problema"});
-      }
-
-      Object.entries(silosRemotos).forEach(([camion, info])=>{
-        if(ahora - info.ts > SILO_CADUCIDAD_MS) return;
-        if(info.estado === "cargando") items.push({camion, estado:"cargando", silo:info.silo});
-        else if(info.estado === "saliendo") items.push({camion, estado:"saliendo", silo:info.silo});
-      });
-      if(jornada && siloState.cargando && siloState.dentroDe){
-        const existe = items.find(i=> i.camion===jornada.camion && i.estado==="cargando");
-        if(!existe) items.push({camion:jornada.camion, estado:"cargando", silo:siloState.dentroDe});
-      }
-      if(jornada && siloState.saliendoHasta > ahora && siloState.saliendoSilo){
-        const existe = items.find(i=> i.camion===jornada.camion && i.estado==="saliendo");
-        if(!existe) items.push({camion:jornada.camion, estado:"saliendo", silo:siloState.saliendoSilo});
-      }
-
+      const cont = document.getElementById("siloBanners"); if(!cont) return;
+      const ahora = Date.now(); const items = [];
+      Object.entries(problemasRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > PROBLEMA_CADUCIDAD_MS) return; if(info.activo) items.push({camion, estado:"problema"}); });
+      if(jornada && problemaActivo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="problema"); if(!existe) items.push({camion:jornada.camion, estado:"problema"}); }
+      Object.entries(silosRemotos).forEach(([camion, info])=>{ if(ahora - info.ts > SILO_CADUCIDAD_MS) return; if(info.estado === "cargando") items.push({camion, estado:"cargando", silo:info.silo}); else if(info.estado === "saliendo") items.push({camion, estado:"saliendo", silo:info.silo}); });
+      if(jornada && siloState.cargando && siloState.dentroDe){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="cargando"); if(!existe) items.push({camion:jornada.camion, estado:"cargando", silo:siloState.dentroDe}); }
+      if(jornada && siloState.saliendoHasta > ahora && siloState.saliendoSilo){ const existe = items.find(i=> i.camion===jornada.camion && i.estado==="saliendo"); if(!existe) items.push({camion:jornada.camion, estado:"saliendo", silo:siloState.saliendoSilo}); }
       const orden = {problema:0, cargando:1, saliendo:2};
       items.sort((a,b)=> orden[a.estado] - orden[b.estado]);
-
       cont.innerHTML = items.map(it=>{
         let texto = "";
         if(it.estado === "problema") texto = `${it.camion} tiene problemas`;
@@ -1295,9 +977,7 @@
     // ============ MAPA ============
     function initMapa(){
       map = L.map('map').setView([40.4167,-3.7037], 6);
-      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{
-        maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>'
-      }).addTo(map);
+      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(map);
       mapLayersGroup = L.layerGroup().addTo(map);
     }
     function actualizarMapaVisual(){
@@ -1306,29 +986,20 @@
       mapHistory = mapHistory.filter(p=> new Date(p.time).getTime() >= limiteMs);
       mapLayersGroup.clearLayers();
       const latlngs = [];
-
       SILOS_GEO.forEach(s=>{
-        L.circle([s.lat,s.lon],{radius:SILO_RADIO_M,color:"#ffcc00",weight:1,fillOpacity:.05})
-          .bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
-        L.circleMarker([s.lat,s.lon],{radius:5,color:"#ffcc00",fillColor:"#ffcc00",fillOpacity:1})
-          .bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
+        L.circle([s.lat,s.lon],{radius:SILO_RADIO_M,color:"#ffcc00",weight:1,fillOpacity:.05}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
+        L.circleMarker([s.lat,s.lon],{radius:5,color:"#ffcc00",fillColor:"#ffcc00",fillOpacity:1}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
       });
-
       mapHistory.forEach(p=>{
         const latlng=[p.lat,p.lon]; latlngs.push(latlng);
         const color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50');
-        L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8})
-          .bindPopup(`<b>${p.tObj.toFixed(1)}°C</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`)
-          .addTo(mapLayersGroup);
+        L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${p.tObj.toFixed(1)}°C</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup);
       });
       if(latlngs.length>1) L.polyline(latlngs,{color:'#007aff',weight:4,opacity:.6}).addTo(mapLayersGroup);
-
-      if(latlngs.length>0 && (isMapView || mapHistory.length===1)){
-        map.flyTo(latlngs[latlngs.length-1], Math.max(16,map.getZoom()), {animate:true,duration:1.5});
-      }
+      if(latlngs.length>0 && (isMapView || mapHistory.length===1)){ map.flyTo(latlngs[latlngs.length-1], Math.max(16,map.getZoom()), {animate:true,duration:1.5}); }
     }
 
-    // ============ SINCRONIZACIÓN ============
+    // ============ SYNC ============
     let sincronizando = false;
     async function intentarSincronizar(){
       if(!navigator.onLine){ log("Sin conexión a internet, no se puede sincronizar","err"); return; }
@@ -1340,21 +1011,15 @@
         log(`Sincronizando ${registros.length} registros...`,"info");
         let exitos=0, fallos=0;
         for(const reg of registros){
-          try{
-            const ok = await enviarRegistroInflux(reg);
-            if(ok){ await borrarRegistro(reg.id); exitos++; }
-            else{ fallos++; }
-          }catch(err){ log("Error de red: "+err.message,"err"); fallos++; break; }
+          try{ const ok = await enviarRegistroInflux(reg); if(ok){ await borrarRegistro(reg.id); exitos++; } else{ fallos++; } }
+          catch(err){ log("Error de red: "+err.message,"err"); fallos++; break; }
         }
         await actualizarUIPendientes();
         log(`Sincronización: ${exitos} OK, ${fallos} fallos`, exitos>0?"ok":"err");
       }catch(err){ log("Error sync: "+err.message,"err"); }
       finally{ sincronizando=false; }
     }
-    document.getElementById("syncNowBtn").addEventListener("click", ()=>{
-      if(!navigator.onLine){ alert("No hay conexión a internet"); return; }
-      intentarSincronizar();
-    });
+    document.getElementById("syncNowBtn").addEventListener("click", ()=>{ if(!navigator.onLine){ alert("No hay conexión a internet"); return; } intentarSincronizar(); });
 
     // ============ CONTROL ============
     function iniciarTodo(){
@@ -1367,6 +1032,7 @@
       uploadTimer = setInterval(intentarSincronizar, uploadFreq);
       iniciarGpsWatch();
       iniciarPollSilos();
+      iniciarPollMensajes();
       document.getElementById("startBtn").style.display="none";
       document.getElementById("stopBtn").style.display="block";
       if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(wl=>wakeLock=wl).catch(()=>{});
@@ -1376,8 +1042,7 @@
       if(captureTimer) clearInterval(captureTimer);
       if(uploadTimer) clearInterval(uploadTimer);
       captureTimer=null; uploadTimer=null;
-      detenerGpsWatch();
-      detenerPollSilos();
+      detenerGpsWatch(); detenerPollSilos(); detenerPollMensajes();
       if(wakeLock){ wakeLock.release(); wakeLock=null; }
       document.getElementById("stopBtn").style.display="none";
       if(characteristic) document.getElementById("startBtn").style.display="block";
@@ -1390,119 +1055,51 @@
     document.getElementById('toggleViewBtn').onclick = ()=>{
       isMapView = !isMapView;
       const btn = document.getElementById('toggleViewBtn');
-      if(isMapView){
-        document.getElementById('viewMapa').classList.add('active');
-        btn.textContent='T';
-        setTimeout(()=>{ map.invalidateSize(); actualizarMapaVisual(); },300);
-      }else{
-        document.getElementById('viewMapa').classList.remove('active');
-        btn.textContent='M';
-      }
+      if(isMapView){ document.getElementById('viewMapa').classList.add('active'); btn.textContent='T'; setTimeout(()=>{ map.invalidateSize(); actualizarMapaVisual(); },300); }
+      else{ document.getElementById('viewMapa').classList.remove('active'); btn.textContent='M'; }
     };
-    document.getElementById('mapWindowSelect').addEventListener('change',(e)=>{
-      mapWindowMinutes = parseInt(e.target.value);
-      log(`Filtro de mapa: ${mapWindowMinutes} minutos`);
-      actualizarMapaVisual();
-    });
-
-    document.getElementById('openMenuBtn').onclick = ()=>{
-      document.getElementById('sidebar').classList.add('open');
-      document.getElementById('overlay').classList.add('active');
-      actualizarUIPendientes();
-      actualizarUIJornada();
-    };
-    document.getElementById('closeMenuBtn').onclick = document.getElementById('overlay').onclick = ()=>{
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('overlay').classList.remove('active');
-    };
-
+    document.getElementById('mapWindowSelect').addEventListener('change',(e)=>{ mapWindowMinutes = parseInt(e.target.value); log(`Filtro de mapa: ${mapWindowMinutes} minutos`); actualizarMapaVisual(); });
+    document.getElementById('openMenuBtn').onclick = ()=>{ document.getElementById('sidebar').classList.add('open'); document.getElementById('overlay').classList.add('active'); actualizarUIPendientes(); actualizarUIJornada(); };
+    document.getElementById('closeMenuBtn').onclick = document.getElementById('overlay').onclick = ()=>{ document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('active'); };
     document.getElementById('clearLocalBtn').onclick = async ()=>{
       const pin = prompt("Introduce el PIN para borrar los datos locales:");
       if(pin === "3311"){
         if(confirm("¿Seguro que quieres borrar TODOS los datos locales?")){
-          await borrarTodos();
-          await actualizarUIPendientes();
-          mapHistory=[]; saltToday=[];
-          renderContadorSal();
-          actualizarMapaVisual();
+          await borrarTodos(); await actualizarUIPendientes();
+          mapHistory=[]; saltToday=[]; renderContadorSal(); actualizarMapaVisual();
           log("Base de datos local borrada");
         }
       }else if(pin!==null){ alert("PIN incorrecto."); }
     };
 
-    // ============ MODAL CARGA DE SAL ============
-    function abrirModalSal(){
-      if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; }
-      selSilo = null; selFrac = null;
-      renderModalSal();
-      document.getElementById("saltModal").classList.add("open");
-    }
-    function cerrarModalSal(){
-      document.getElementById("saltModal").classList.remove("open");
-    }
+    // ============ MODAL SAL ============
+    function abrirModalSal(){ if(!jornada){ toast("Inicia jornada primero", "#ffcc00"); abrirModalJornada(); return; } selSilo = null; selFrac = null; renderModalSal(); document.getElementById("saltModal").classList.add("open"); }
+    function cerrarModalSal(){ document.getElementById("saltModal").classList.remove("open"); }
     function renderModalSal(){
-      const sg = document.getElementById("siloGrid");
-      sg.innerHTML = "";
-      SILOS.forEach(s=>{
-        const b = document.createElement("div");
-        b.className = "choice-btn" + (selSilo===s?" selected":"");
-        b.textContent = s;
-        b.onclick = ()=>{ selSilo = s; renderModalSal(); };
-        sg.appendChild(b);
-      });
-      const fg = document.getElementById("fracGrid");
-      fg.innerHTML = "";
-      FRACCIONES.forEach(f=>{
-        const b = document.createElement("div");
-        b.className = "choice-btn" + (selFrac===f.key?" selected":"");
-        b.textContent = f.label;
-        b.disabled = !selSilo;
-        b.onclick = ()=>{ if(!selSilo) return; selFrac = f.key; renderModalSal(); };
-        fg.appendChild(b);
-      });
-      const sum = document.getElementById("saltSummary");
-      const btn = document.getElementById("saltConfirmBtn");
+      const sg = document.getElementById("siloGrid"); sg.innerHTML = "";
+      SILOS.forEach(s=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selSilo===s?" selected":""); b.textContent = s; b.onclick = ()=>{ selSilo = s; renderModalSal(); }; sg.appendChild(b); });
+      const fg = document.getElementById("fracGrid"); fg.innerHTML = "";
+      FRACCIONES.forEach(f=>{ const b = document.createElement("div"); b.className = "choice-btn" + (selFrac===f.key?" selected":""); b.textContent = f.label; b.disabled = !selSilo; b.onclick = ()=>{ if(!selSilo) return; selFrac = f.key; renderModalSal(); }; fg.appendChild(b); });
+      const sum = document.getElementById("saltSummary"); const btn = document.getElementById("saltConfirmBtn");
       if(selSilo && selFrac){
-        const cap = CAPACIDAD_CAMION[jornada.camion] || 0;
-        const tn = (cap * (FRACCION_VALOR[selFrac]||0)).toFixed(1);
+        const cap = CAPACIDAD_CAMION[jornada.camion] || 0; const tn = (cap * (FRACCION_VALOR[selFrac]||0)).toFixed(1);
         sum.innerHTML = `Cargar <b>${selFrac==="1"?"1 (lleno)":selFrac}</b> en <b>${selSilo}</b> · ${tn} Tn<br><small>${jornada.camion} · ${jornada.camionero}</small>`;
         btn.disabled = false;
-      }else{
-        sum.textContent = "Selecciona silo y fracción";
-        btn.disabled = true;
-      }
+      }else{ sum.textContent = "Selecciona silo y fracción"; btn.disabled = true; }
     }
     document.getElementById("saltBtn").onclick = abrirModalSal;
     document.getElementById("saltCancelBtn").onclick = cerrarModalSal;
     document.getElementById("saltConfirmBtn").onclick = async ()=>{
       if(!selSilo || !selFrac || !jornada) return;
       const now = new Date();
-      const registro = {
-        kind:"carga_sal",
-        time: now.toISOString(),
-        silo: selSilo,
-        fraccion: selFrac,
-        camion: jornada.camion,
-        camionero: jornada.camionero,
-        lat: null, lon: null, acc: null
-      };
-      navigator.geolocation.getCurrentPosition((pos)=>{
-        registro.lat = pos.coords.latitude;
-        registro.lon = pos.coords.longitude;
-        registro.acc = pos.coords.accuracy;
-        finalizarCargaSal(registro);
-      }, ()=>{
-        finalizarCargaSal(registro);
-      }, {enableHighAccuracy:true, timeout:2500});
+      const registro = { kind:"carga_sal", time:now.toISOString(), silo:selSilo, fraccion:selFrac, camion:jornada.camion, camionero:jornada.camionero, lat:null, lon:null, acc:null };
+      navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:2500});
     };
     async function finalizarCargaSal(registro){
-      await guardarRegistro(registro);
-      await actualizarUIPendientes();
-      const todos = await obtenerTodos();
-      const inicio = new Date(jornada.inicioISO).getTime();
+      await guardarRegistro(registro); await actualizarUIPendientes();
+      const todos = await obtenerTodos(); const inicio = new Date(jornada.inicioISO).getTime();
       saltToday = todos.filter(d=> d.kind==="carga_sal" && new Date(d.time).getTime() >= inicio);
-      renderContadorSal();
-      cerrarModalSal();
+      renderContadorSal(); cerrarModalSal();
       toast(`Carga registrada: ${registro.fraccion} · ${registro.silo}`);
       log(`Carga sal: ${registro.fraccion} en ${registro.silo}`);
       intentarSincronizar();
@@ -1512,67 +1109,37 @@
     let toastTimer = null;
     function toast(msg, color){
       const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.background = color || "rgba(52,199,89,.95)";
-      el.classList.add("show");
-      if(toastTimer) clearTimeout(toastTimer);
+      el.textContent = msg; el.style.background = color || "rgba(52,199,89,.95)";
+      el.classList.add("show"); if(toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
     }
 
     // ============ EXPORTAR ============
     async function obtenerDatosParaExportar(){
       const registros = await obtenerTodos();
-      const startVal = document.getElementById('startDate').value;
-      const endVal = document.getElementById('endDate').value;
-      const start = startVal? new Date(startVal).getTime():0;
-      const end   = endVal? new Date(endVal).getTime():Infinity;
-      return registros.filter(d=>{
-        const t = new Date(d.time).getTime();
-        return t>=start && t<=end;
-      }).sort((a,b)=> new Date(a.time)-new Date(b.time));
+      const startVal = document.getElementById('startDate').value; const endVal = document.getElementById('endDate').value;
+      const start = startVal? new Date(startVal).getTime():0; const end = endVal? new Date(endVal).getTime():Infinity;
+      return registros.filter(d=>{ const t = new Date(d.time).getTime(); return t>=start && t<=end; }).sort((a,b)=> new Date(a.time)-new Date(b.time));
     }
     document.getElementById('downloadCsvBtn').addEventListener('click', async ()=>{
-      const datos = await obtenerDatosParaExportar();
-      if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
+      const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
       let csv = "timestamp,fecha,hora,kind,tempSuperficieIR,tempAmbienteIR,riesgoHielo,silo,fraccion,estado,nivel,tramo,problemaActivo,camion,camionero,lat,lon,gpsAccuracy,station\n";
-      datos.forEach(d=>{
-        const f = new Date(d.time);
-        csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.tramo??""},${d.activo??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`;
-      });
-      const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.csv`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      datos.forEach(d=>{ const f = new Date(d.time); csv += `${d.time},${f.toLocaleDateString()},${f.toLocaleTimeString()},${d.kind||""},${d.tObj??""},${d.tAmb??""},${d.riesgoHielo??""},${d.silo??""},${d.fraccion??""},${d.estado??""},${d.nivel??""},${d.tramo??""},${d.activo??""},${d.camion??""},${d.camionero??""},${d.lat??""},${d.lon??""},${d.acc??""},${STATION}\n`; });
+      const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"}); const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       log(`CSV exportado: ${datos.length} registros`);
     });
     document.getElementById('downloadGeoJsonBtn').addEventListener('click', async ()=>{
-      const datos = await obtenerDatosParaExportar();
-      if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
+      const datos = await obtenerDatosParaExportar(); if(datos.length===0) return alert("No hay datos locales en ese rango de fechas.");
       const features = [];
-      datos.forEach(d=>{
-        features.push({
-          "type":"Feature",
-          "geometry": (d.lat!==null && d.lon!==null) ? {"type":"Point","coordinates":[d.lon,d.lat]} : null,
-          "properties":{
-            "timestamp": d.time, "kind": d.kind||"temperatura",
-            "temp_superficie": d.tObj??null, "temp_ambiente": d.tAmb??null,
-            "riesgo_hielo": d.riesgoHielo??null,
-            "silo": d.silo??null, "fraccion": d.fraccion??null, "estado": d.estado??null,
-            "nivel": d.nivel??null, "tramo": d.tramo??null, "problema_activo": d.activo??null,
-            "camion": d.camion??null, "camionero": d.camionero??null,
-            "precision_gps": d.acc??null
-          }
-        });
-      });
+      datos.forEach(d=>{ features.push({ "type":"Feature", "geometry": (d.lat!==null && d.lon!==null) ? {"type":"Point","coordinates":[d.lon,d.lat]} : null, "properties":{ "timestamp":d.time, "kind":d.kind||"temperatura", "temp_superficie":d.tObj??null, "temp_ambiente":d.tAmb??null, "riesgo_hielo":d.riesgoHielo??null, "silo":d.silo??null, "fraccion":d.fraccion??null, "estado":d.estado??null, "nivel":d.nivel??null, "tramo":d.tramo??null, "problema_activo":d.activo??null, "camion":d.camion??null, "camionero":d.camionero??null, "precision_gps":d.acc??null } }); });
       const geojson = {"type":"FeatureCollection","features":features.filter(f=>f.geometry)};
-      const blob = new Blob([JSON.stringify(geojson,null,2)],{type:"application/json"});
-      const url = URL.createObjectURL(blob);
-      const a=document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.geojson`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      const blob = new Blob([JSON.stringify(geojson,null,2)],{type:"application/json"}); const url = URL.createObjectURL(blob);
+      const a=document.createElement("a"); a.href=url; a.download=`VialidadInvernalPro_${Date.now()}.geojson`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
       log(`GeoJSON exportado: ${datos.length} registros`);
     });
 
-    // ============ VISOR (solo firme) ============
+    // ============ VISOR ============
     function renderVisor(){
       const v = document.getElementById('viewVisor');
       v.innerHTML = `
@@ -1590,57 +1157,34 @@
       const div = document.createElement("div");
       div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
       if(cls) div.className = cls;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+      box.appendChild(div); box.scrollTop = box.scrollHeight;
     }
 
     // ============ ARRANQUE ============
     async function iniciarAplicacion(){
-      await initDB();
-      initMapa();
-      actualizarEstadoRed();
-      actualizarUIPendientes();
-      cargarJornada();
-      cargarNivelTramo();
-      cargarTramo();
-
+      await initDB(); initMapa(); actualizarEstadoRed(); actualizarUIPendientes();
+      cargarJornada(); cargarNivelTramo(); cargarTramo();
       const todos = await obtenerTodos();
       mapHistory = todos.filter(d=> !d.kind || d.kind==="temperatura");
-
-      renderVisor();
-      actualizarMapaVisual();
-      await refrescarContadorSal();
-      renderBanners();
-      iniciarNivelTramo();
+      renderVisor(); actualizarMapaVisual(); await refrescarContadorSal(); renderBanners(); iniciarNivelTramo();
 
       document.getElementById("editSaltBtn").onclick = abrirModalEditarSal;
       document.getElementById("saltEditCloseBtn").onclick = cerrarModalEditarSal;
-      document.getElementById("saltEditModal").addEventListener("click",(e)=>{
-        if(e.target.id === "saltEditModal") cerrarModalEditarSal();
-      });
-      document.getElementById("saltModal").addEventListener("click",(e)=>{
-        if(e.target.id === "saltModal") cerrarModalSal();
-      });
-      document.getElementById("jornadaModal").addEventListener("click",(e)=>{
-        if(e.target.id === "jornadaModal") cerrarModalJornada();
-      });
-
+      document.getElementById("saltEditModal").addEventListener("click",(e)=>{ if(e.target.id === "saltEditModal") cerrarModalEditarSal(); });
+      document.getElementById("saltModal").addEventListener("click",(e)=>{ if(e.target.id === "saltModal") cerrarModalSal(); });
+      document.getElementById("jornadaModal").addEventListener("click",(e)=>{ if(e.target.id === "jornadaModal") cerrarModalJornada(); });
       document.getElementById("problemaBtn").onclick = toggleProblema;
       document.getElementById("tramoBtn").onclick = abrirModalTramo;
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
-      document.getElementById("tramoModal").addEventListener("click",(e)=>{
-        if(e.target.id === "tramoModal") cerrarModalTramo();
-      });
+      document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
+      document.getElementById("msgBanner").onclick = confirmarMensaje;
 
       if(!jornada) abrirModalJornada();
-
       iniciarPollSilos();
+      iniciarPollMensajes();
       if(navigator.onLine) intentarSincronizar();
     }
-
-    window.onload = ()=>{
-      iniciarPinGate();
-    };
+    window.onload = ()=>{ iniciarPinGate(); };
   </script>
 </body>
 </html>
