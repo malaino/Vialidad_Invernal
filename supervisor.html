@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Vialidad Invernal Pro — Supervisor C</title>
+  <title>Vialidad Invernal Pro — Supervisor</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root{
       --bg-color:#121212;--panel-bg:#1e1e1e;--text-main:#fff;--text-muted:#aaa;
@@ -20,9 +22,8 @@
     .status-dot.offline{background:var(--warning)}
     .status-text{font-size:.8rem;color:var(--text-muted)}
 
-    #mainView{position:absolute;top:60px;bottom:0;left:0;right:0;overflow-y:auto;padding:16px 16px 120px;z-index:5}
-
-    .debug-box{background:#1a1a1c;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:12px;font-family:monospace;font-size:.7rem;color:#8fd0ff;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto}
+    /* ===== Panel principal ===== */
+    #mainView{position:absolute;top:60px;bottom:0;left:0;right:0;overflow-y:auto;padding:16px 16px 130px;z-index:5}
 
     .camion-card{background:#1c1c1e;border:1px solid #333;border-left:6px solid #888;border-radius:14px;padding:12px 14px;margin-bottom:12px}
     .camion-card .cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -40,10 +41,15 @@
     .camion-card .cc-estado.cargando{background:rgba(255,235,150,.2);color:#ffe680}
     .camion-card .cc-estado.saliendo{background:rgba(200,200,200,.18);color:#c8c8c8}
     .camion-card .cc-estado.problema{background:rgba(255,59,48,.2);color:#ff6b60}
+    .camion-card .cc-msg-btn{margin-top:8px;width:100%;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:8px 10px;font-size:.8rem;font-weight:700;cursor:pointer}
+    .camion-card .cc-msg-btn:active{opacity:.6}
+    .camion-card .cc-msg-activo{margin-top:8px;background:rgba(0,122,255,.15);border:1px solid var(--primary);color:#8fd0ff;border-radius:8px;padding:6px 10px;font-size:.75rem;text-align:center}
+    .camion-card .cc-msg-activo.ack{background:rgba(52,199,89,.15);border-color:var(--success);color:#34c759}
+    .camion-card .cc-msg-activo .msg-flechita{font-size:1rem}
 
     .vacio{text-align:center;color:#666;padding:40px 20px;font-size:.9rem}
 
-    /* Banners igual que camiones */
+    /* ===== Banners ===== */
     #siloBanners{position:absolute;bottom:100px;left:0;right:0;z-index:880;display:flex;flex-direction:column;gap:6px;padding:8px 16px;pointer-events:none}
     .silo-banner{padding:8px 12px;border-radius:8px;font-weight:700;text-align:center;font-size:.9rem;animation:pulse 1.2s infinite}
     .silo-banner.cargando{background:rgba(255,235,150,.25);border:1px solid #ffe680;color:#ffe680}
@@ -51,7 +57,43 @@
     .silo-banner.problema{background:rgba(255,59,48,.2);border:1px solid #ff3b30;color:#ff6b60;animation:pulse 1s infinite}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
-    /* PIN */
+    /* ===== Mapa ===== */
+    #viewMapa{position:absolute;top:60px;bottom:0;left:0;right:0;transform:translateY(100%);transition:transform .3s;z-index:500;background:#222}
+    #viewMapa.active{transform:translateY(0)}
+    #map{width:100%;height:100%}
+
+    /* ===== Consola ===== */
+    #viewConsola{position:absolute;top:60px;bottom:0;left:0;right:0;transform:translateY(100%);transition:transform .3s;z-index:510;background:#121212;padding:16px;overflow-y:auto;padding-bottom:130px}
+    #viewConsola.active{transform:translateY(0)}
+    #debugBox{background:#1a1a1c;border:1px solid #333;border-radius:10px;padding:10px;font-family:monospace;font-size:.75rem;color:#8fd0ff;white-space:pre-wrap;word-break:break-all;min-height:200px}
+    .consola-title{font-size:1.1rem;font-weight:700;margin-bottom:10px;color:#fff}
+    .consola-btn{background:#2c2c2e;color:#ddd;border:1px solid #444;border-radius:8px;padding:8px 14px;font-size:.85rem;font-weight:600;cursor:pointer;margin-right:8px;margin-bottom:10px}
+    .consola-btn:active{opacity:.6}
+
+    /* ===== FABs ===== */
+    .fab{position:absolute;bottom:30px;right:30px;width:56px;height:56px;border-radius:50%;background:rgba(40,40,40,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#ddd;border:1px solid rgba(255,255,255,.2);font-size:1.3rem;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:2000;display:flex;justify-content:center;align-items:center;cursor:pointer;transition:transform .15s,background .2s;font-family:monospace}
+    .fab:active{transform:scale(.92);background:rgba(60,60,60,.9)}
+    .fab-msg{right:100px;background:rgba(0,122,255,.85);color:#fff;border-color:rgba(255,255,255,.3);font-size:1.1rem;font-family:system-ui}
+    .fab-msg:active{background:rgba(0,122,255,1)}
+    .fab-consola{right:170px;background:#3a3a3c;color:#c8c8c8;border-color:rgba(255,255,255,.15);font-size:.9rem;font-family:system-ui;width:auto;min-width:56px;padding:0 10px;border-radius:28px}
+    .fab-consola:active{background:#2c2c2e}
+
+    /* ===== Modal mensaje ===== */
+    #msgModal{position:fixed;inset:0;z-index:4500;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px}
+    #msgModal.open{display:flex}
+    #msgModal .modal-card{background:#1c1c1e;border:1px solid #333;border-radius:18px;width:100%;max-width:520px;padding:24px}
+    #msgModal .modal-title{font-size:1.2rem;font-weight:700;margin-bottom:6px;text-align:center}
+    #msgModal .modal-sub{font-size:.85rem;color:var(--text-muted);text-align:center;margin-bottom:16px}
+    #msgModal .destino-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+    #msgModal .destino-btn{padding:8px 14px;border-radius:8px;border:2px solid #444;background:#2c2c2e;color:#ddd;font-weight:700;cursor:pointer;font-size:.9rem}
+    #msgModal .destino-btn.selected{border-color:var(--primary);background:#0a3d66;color:#fff}
+    #msgModal textarea{width:100%;min-height:80px;padding:12px;border-radius:10px;border:1px solid #444;background:#2c2c2e;color:#fff;font-size:1rem;font-family:inherit;resize:vertical}
+    #msgModal .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+    #msgModal .modal-actions button{padding:12px;border-radius:8px;border:none;font-size:1rem;font-weight:700;cursor:pointer}
+    #msgModal .modal-actions .btn-cancel{background:#444;color:#fff}
+    #msgModal .modal-actions .btn-send{background:var(--primary);color:#fff}
+
+    /* ===== PIN ===== */
     #pinGate{position:fixed;inset:0;z-index:9999;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
     #pinGate.hidden{display:none}
     #pinGate .pin-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;text-align:center}
@@ -72,7 +114,7 @@
 <body>
 
   <div id="pinGate">
-    <div class="pin-title">Vialidad Invernal Pro — Supervisor C</div>
+    <div class="pin-title">Vialidad Invernal Pro — Supervisor</div>
     <div class="pin-sub">Introduce el PIN de acceso</div>
     <div class="pin-dots" id="pinDots">
       <div class="pin-dot"></div><div class="pin-dot"></div>
@@ -90,7 +132,7 @@
   </div>
 
   <div class="navbar">
-    <h1>Vialidad Invernal Pro — Supervisor C</h1>
+    <h1>Vialidad Invernal Pro — Supervisor</h1>
     <div class="status-container">
       <div><span id="netDot" class="status-dot offline"></span><span id="netText" class="status-text">Offline</span></div>
     </div>
@@ -98,6 +140,31 @@
 
   <div id="mainView"></div>
   <div id="siloBanners"></div>
+  <div id="viewMapa"><div id="map"></div></div>
+  <div id="viewConsola">
+    <div class="consola-title">Consola</div>
+    <button class="consola-btn" id="consolaRefreshBtn">↻ Consultar ahora</button>
+    <button class="consola-btn" id="consolaClearBtn">Limpiar</button>
+    <div id="debugBox"></div>
+  </div>
+
+  <button class="fab fab-msg" id="msgFab">✉</button>
+  <button class="fab fab-consola" id="consolaFab">C</button>
+  <button class="fab" id="toggleViewBtn">M</button>
+
+  <div id="msgModal">
+    <div class="modal-card">
+      <div class="modal-title">Enviar mensaje</div>
+      <div class="modal-sub">El camionero verá el aviso parpadeando hasta que lo pulse</div>
+      <div class="destino-row" id="destinoRow"></div>
+      <textarea id="msgText" placeholder="Ej: C1 ahora cubres 264-274"></textarea>
+      <div class="modal-actions">
+        <button class="btn-cancel" id="msgCancelBtn">Cancelar</button>
+        <button class="btn-send" id="msgSendBtn">Enviar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -107,13 +174,22 @@
     const INFLUX_ORG    = "5110418fbbbcb95f";
     const INFLUX_BUCKET = "Externo";
     const MEASUREMENT   = "VialidadInvernal";
-    const PIN_ACCESO    = "3311";
-    const PIN_LEN       = 4;
-    let pinBuffer       = "";
+    const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
+    const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
+    const NIVEL_COLOR = { amarillo:"#ffd60a", naranja:"#ff9500", rojo:"#ff3b30", negro:"#000000", ninguno:"#888888" };
+    const CAMIONES_LISTA = ["C1","C2","C3","C4","C5"];
+    const PIN_ACCESO = "3311";
+    const PIN_LEN = 4;
+    let pinBuffer = "";
 
+    let map = null;
+    let mapLayers = null;
     let pollTimer = null;
-    let supData   = {};
+    let supData = {};
+    let firstFit = true;
     let debugLines = [];
+    let mensajesPorCamion = {};
+    let msgCamionSel = null;
 
     // ============ UTILS ============
     function haceTexto(ms){
@@ -138,7 +214,7 @@
     }
     function logDebug(line){
       debugLines.push(`[${new Date().toLocaleTimeString()}] ${line}`);
-      if(debugLines.length > 30) debugLines.shift();
+      if(debugLines.length > 60) debugLines.shift();
       const box = document.getElementById("debugBox");
       if(box) box.textContent = debugLines.join("\n");
     }
@@ -174,8 +250,50 @@
       });
     }
 
-    // ============ QUERY IDÉNTICA A LA QUE FUNCIONA EN CAMIONES ============
-    // Copia literal de consultarSilosRemotos() de index.html
+    // ============ MAPA ============
+    function initMap(){
+      map = L.map('map').setView([40.4167,-3.7037], 6);
+      L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(map);
+      mapLayers = L.layerGroup().addTo(map);
+    }
+    function toggleMapa(){
+      const el = document.getElementById("viewMapa");
+      const cons = document.getElementById("viewConsola");
+      const btn = document.getElementById("toggleViewBtn");
+      cons.classList.remove("active");
+      if(el.classList.contains("active")){
+        el.classList.remove("active");
+        btn.textContent = "M";
+      }else{
+        el.classList.add("active");
+        btn.textContent = "T";
+        setTimeout(()=>{ map.invalidateSize(); renderMapa(); }, 300);
+      }
+    }
+    function toggleConsola(){
+      const el = document.getElementById("viewConsola");
+      const mapa = document.getElementById("viewMapa");
+      const btn = document.getElementById("toggleViewBtn");
+      mapa.classList.remove("active");
+      btn.textContent = "M";
+      el.classList.toggle("active");
+    }
+
+    // ============ QUERIES ============
+    async function consultarTodo(){
+      if(!navigator.onLine){ logDebug("Sin red"); return; }
+      logDebug("Consultando...");
+      await consultarSilosYProblemas();
+      await consultarNivelTramo();
+      await consultarTramo();
+      await consultarTemperatura();
+      await consultarCargaSal();
+      await cargarSalPorCamionHoy();
+      await consultarMensajesYacks();
+      renderTodo();
+    }
+
+    // Query idéntica a la que funciona en camiones (silo_estado + problema)
     async function consultarSilosYProblemas(){
       if(!navigator.onLine) return;
       try{
@@ -191,19 +309,11 @@
         parsearSilosYProblemas(csv);
       }catch(err){ logDebug(`silo+problema excepción: ${err.message}`); }
     }
-
     function parsearSilosYProblemas(csv){
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
       if(lines.length < 2){ logDebug("  CSV vacío"); return; }
       const header = lines[0].split(",");
-      const idx = {
-        camion: header.indexOf("camion"),
-        kind:   header.indexOf("kind"),
-        valor:  header.indexOf("_value"),
-        silo:   header.indexOf("silo"),
-        time:   header.indexOf("_time")
-      };
-      logDebug(`  header camion=${idx.camion} kind=${idx.kind} valor=${idx.valor} silo=${idx.silo}`);
+      const idx = { camion:header.indexOf("camion"), kind:header.indexOf("kind"), valor:header.indexOf("_value"), silo:header.indexOf("silo"), time:header.indexOf("_time") };
       if(idx.valor<0 || idx.camion<0 || idx.kind<0){ logDebug("  faltan columnas"); return; }
       let filas = 0;
       for(let i=1;i<lines.length;i++){
@@ -219,20 +329,12 @@
         const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
         if(!supData[camion]) supData[camion] = {camion};
         const d = supData[camion];
-        if(kind === "silo_estado"){
-          d.siloEstado = valor;
-          if(silo) d.siloEstadoSilo = silo;
-          d.siloTs = ts;
-        }else if(kind === "problema"){
-          d.problema = (valor === "1" || valor === "true");
-          d.problemaTs = ts;
-        }
+        if(kind === "silo_estado"){ d.siloEstado = valor; if(silo) d.siloEstadoSilo = silo; d.siloTs = ts; }
+        else if(kind === "problema"){ d.problema = (valor === "1" || valor === "true"); d.problemaTs = ts; }
       }
       logDebug(`  ${filas} filas procesadas`);
     }
 
-    // ============ QUERIES SIMPLES PARA EL RESTO DE DATOS ============
-    // Mismo estilo que la anterior pero para cada kind. Sin filter compuestos.
     async function consultarNivelTramo(){
       if(!navigator.onLine) return;
       try{
@@ -296,7 +398,7 @@
 
     function parsearGenerico(csv, tipo){
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
-      if(lines.length < 2) return;
+      if(lines.length < 2){ logDebug(`  ${tipo}: CSV vacío`); return; }
       let idx = null;
       let filas = 0;
       for(let i=0;i<lines.length;i++){
@@ -333,11 +435,9 @@
         if(!supData[camion]) supData[camion] = {camion};
         const d = supData[camion];
         if(camionero) d.camionero = camionero;
-        if(tipo === "nivel"){
-          d.nivel = nivel || valor;
-        }else if(tipo === "tramo"){
-          d.tramo = tramo || valor;
-        }else if(tipo === "temperatura"){
+        if(tipo === "nivel"){ d.nivel = nivel || valor; }
+        else if(tipo === "tramo"){ d.tramo = tramo || valor; }
+        else if(tipo === "temperatura"){
           if(field === "lat") d.lat = parseFloat(valor);
           if(field === "lon") d.lon = parseFloat(valor);
           if(field === "tempSuperficieIR") d.tObj = parseFloat(valor);
@@ -389,38 +489,120 @@
       }catch{}
     }
 
-    const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
-    const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
-    const NIVEL_COLOR = { amarillo:"#ffd60a", naranja:"#ff9500", rojo:"#ff3b30", negro:"#000000", ninguno:"#888888" };
-
-    // ============ CONSULTA GLOBAL ============
-    async function consultarTodo(){
-      if(!navigator.onLine){ logDebug("Sin red"); return; }
-      logDebug("Consultando...");
-      // Primero la query que SÍ funciona en camiones
-      await consultarSilosYProblemas();
-      // Luego las demás, una por una
-      await consultarNivelTramo();
-      await consultarTramo();
-      await consultarTemperatura();
-      await consultarCargaSal();
-      await cargarSalPorCamionHoy();
-      renderTodo();
+    // ============ MENSAJES ============
+    async function consultarMensajesYacks(){
+      try{
+        const flux = `from(bucket:"${INFLUX_BUCKET}")
+          |> range(start: -6h)
+          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and (r.kind=="mensaje" or r.kind=="mensaje_ack"))
+          |> group(columns:["destino","kind"])`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
+          body: flux
+        });
+        logDebug(`mensajes → ${res.status}`);
+        if(!res.ok){ const e = await res.text(); logDebug(`  error: ${e}`); return; }
+        const csv = await res.text();
+        parsearMensajesCsv(csv);
+      }catch(err){ logDebug(`mensajes excepción: ${err.message}`); }
+    }
+    function parsearMensajesCsv(csv){
+      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
+      let idx = null;
+      const mensajes = {}; const acks = new Set();
+      for(let i=0;i<lines.length;i++){
+        const line = lines[i];
+        if(line.startsWith("#")) continue;
+        if(line.startsWith(",")){
+          const h = line.split(",");
+          idx = { destino:h.indexOf("destino"), kind:h.indexOf("kind"), field:h.indexOf("_field"), valor:h.indexOf("_value"), time:h.indexOf("_time") };
+          continue;
+        }
+        if(!idx || idx.destino<0 || idx.kind<0 || idx.valor<0) continue;
+        const cols = line.split(",");
+        if(cols.length <= Math.max(idx.destino, idx.kind, idx.valor)) continue;
+        const destino = cols[idx.destino]?.replace(/^"|"$/g,"") || "";
+        const kind = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
+        const field = idx.field>=0 ? cols[idx.field] : "";
+        const valor = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
+        const timeStr = idx.time>=0 ? cols[idx.time] : "";
+        if(!destino) continue;
+        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
+        if(kind === "mensaje"){
+          if(!mensajes[ts]) mensajes[ts] = {msgId:ts, destino, texto:"", ts};
+          if(field === "texto") mensajes[ts].texto = valor;
+        }else if(kind === "mensaje_ack"){
+          if(field === "msgId") acks.add(parseInt(valor));
+        }
+      }
+      const porCamion = {};
+      Object.values(mensajes).forEach(m=>{ m.ack = acks.has(m.msgId); if(!porCamion[m.destino]) porCamion[m.destino] = []; porCamion[m.destino].push(m); });
+      Object.keys(porCamion).forEach(cam=>{ porCamion[cam].sort((a,b)=> a.ts - b.ts); porCamion[cam] = porCamion[cam].slice(-3); });
+      mensajesPorCamion = porCamion;
     }
 
-    // ============ RENDER ============
+    function abrirModalMensaje(camion){
+      msgCamionSel = camion || null;
+      document.getElementById("msgText").value = "";
+      renderDestinoRow();
+      document.getElementById("msgModal").classList.add("open");
+      setTimeout(()=> document.getElementById("msgText").focus(), 100);
+    }
+    function cerrarModalMensaje(){ document.getElementById("msgModal").classList.remove("open"); msgCamionSel = null; }
+    function renderDestinoRow(){
+      const row = document.getElementById("destinoRow");
+      const activos = Object.values(supData).filter(d=> d.camion).map(d=> d.camion).sort();
+      const lista = activos.length > 0 ? activos : CAMIONES_LISTA;
+      row.innerHTML = lista.map(c=>
+        `<div class="destino-btn${msgCamionSel===c?" selected":""}" data-camion="${c}">${c}</div>`
+      ).join("");
+      row.querySelectorAll(".destino-btn").forEach(b=>{
+        b.onclick = ()=>{ msgCamionSel = b.dataset.camion; renderDestinoRow(); };
+      });
+    }
+    async function enviarMensaje(){
+      const texto = document.getElementById("msgText").value.trim();
+      if(!texto){ toast("Escribe el mensaje", "#ff9500"); return; }
+      if(!msgCamionSel){ toast("Elige camión destino", "#ff9500"); return; }
+      const msgId = Date.now();
+      const reg = { kind:"mensaje", time:new Date(msgId).toISOString(), msgId:msgId, destino:msgCamionSel, texto:texto, leido:0 };
+      const ok = await escribirInfluxMensaje(reg);
+      if(ok){
+        toast(`Mensaje enviado a ${msgCamionSel}`, "rgba(0,122,255,.95)");
+        cerrarModalMensaje();
+        consultarTodo();
+      }else{
+        toast("No se pudo enviar (sin red)", "#ff9500");
+      }
+    }
+    async function escribirInfluxMensaje(reg){
+      try{
+        const tags = [`station=${MEASUREMENT}`,`kind=mensaje`,`destino=${reg.destino}`];
+        const fields = [`msgId=${reg.msgId}`, `texto="${reg.texto.replace(/"/g,"'")}"`, `leido=${reg.leido}`];
+        const ts = reg.msgId * 1e6;
+        const line = `${MEASUREMENT},${tags.join(",")} ${fields.join(",")} ${ts}`;
+        const res = await fetch(`${INFLUX_URL}/api/v2/write?org=${INFLUX_ORG}&bucket=${INFLUX_BUCKET}&precision=ns`,{
+          method:"POST",
+          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"text/plain; charset=utf-8"},
+          body: line
+        });
+        logDebug(`enviar mensaje → ${res.status}`);
+        return res.ok;
+      }catch(err){ logDebug(`enviar mensaje excepción: ${err.message}`); return false; }
+    }
+
+    // ============ RENDER PANEL PRINCIPAL ============
     function renderTodo(){
       const cont = document.getElementById("mainView");
       const ahora = Date.now();
       const entradas = Object.values(supData).filter(d=> d.camion);
       entradas.sort((a,b)=> a.camion.localeCompare(b.camion));
 
-      let html = `<div class="debug-box" id="debugBox">${debugLines.join("\n")}</div>`;
-
       if(entradas.length === 0){
-        html += `<div class="vacio">Sin datos de camiones.<br><br>Si en el camión ves banners y aquí no, pega el contenido de la caja azul de arriba.</div>`;
+        cont.innerHTML = `<div class="vacio">Sin datos de camiones.<br><br>Pulsa la consola (C) para ver el estado de las queries.</div>`;
       }else{
-        html += entradas.map(d=>{
+        cont.innerHTML = entradas.map(d=>{
           const nivel = d.nivel || "ninguno";
           const nivelColor = NIVEL_COLOR[nivel] || "#888";
           let estado = "normal", estadoTxt = "Normal";
@@ -434,6 +616,17 @@
           const hacePos = d.ts ? haceTexto(ahora - d.ts) : "—";
           const tempTxt = (typeof d.tObj === "number") ? d.tObj.toFixed(1) + "°C" : "—";
 
+          const msgs = (mensajesPorCamion[d.camion] || []);
+          let bloqueMsg = "";
+          if(msgs.length > 0){
+            const ult = msgs[msgs.length-1];
+            if(ult.ack){
+              bloqueMsg = `<div class="cc-msg-activo ack"><span class="msg-flechita">👍</span> "${(ult.texto||"").slice(0,60)}"</div>`;
+            }else{
+              bloqueMsg = `<div class="cc-msg-activo">📨 "${(ult.texto||"").slice(0,60)}" · pendiente</div>`;
+            }
+          }
+
           return `<div class="camion-card" style="border-left-color:${nivelColor}">
             <div class="cc-head"><span class="cc-camion">${d.camion}<small>${d.camionero||""}</small></span><span class="cc-nivel" data-n="${nivel}" title="${nivel}"></span></div>
             <div class="cc-row"><span>Sal hoy</span><b>${sal} Tn</b></div>
@@ -443,13 +636,17 @@
             <div class="cc-row"><span>Firme</span><b>${tempTxt}${d.riesgoHielo?" ⚠":""}</b></div>
             <div class="cc-row"><span>Posición</span><b>${hacePos}</b></div>
             <div class="cc-estado ${estado}">${estadoTxt}</div>
+            ${bloqueMsg}
+            <button class="cc-msg-btn" data-camion="${d.camion}">✎ Enviar mensaje a ${d.camion}</button>
           </div>`;
         }).join("");
+
+        cont.querySelectorAll(".cc-msg-btn").forEach(b=>{
+          b.onclick = ()=> abrirModalMensaje(b.dataset.camion);
+        });
       }
 
-      cont.innerHTML = html;
-
-      // Banners igual que camiones
+      // Banners
       const banners = document.getElementById("siloBanners");
       const items = [];
       entradas.forEach(d=>{
@@ -466,6 +663,50 @@
         else texto = `${it.camion} saliendo de ${it.silo||"silo"}`;
         return `<div class="silo-banner ${it.estado}">${texto}</div>`;
       }).join("");
+
+      if(document.getElementById("viewMapa").classList.contains("active")) renderMapa();
+    }
+
+    // ============ RENDER MAPA ============
+    function renderMapa(){
+      if(!map || !mapLayers) return;
+      mapLayers.clearLayers();
+      const entradas = Object.values(supData).filter(d=> d.camion);
+      const latlngs = [];
+      const tramosMostrados = {};
+      entradas.forEach(d=>{
+        if(d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
+        const ll = [d.lat, d.lon]; latlngs.push(ll);
+        const nivelColor = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
+        let tempColor = "#888";
+        if(typeof d.tObj === "number"){
+          tempColor = d.tObj <= 3 ? "#00e5ff" : (d.tObj >= 30 ? "#ff3b30" : "#4caf50");
+        }
+        const tempTxt = (typeof d.tObj === "number") ? d.tObj.toFixed(1) + "°C" : "—";
+        const icon = L.divIcon({
+          className:"",
+          html:`<div style="width:24px;height:24px;border-radius:50%;background:${tempColor};border:4px solid ${nivelColor};box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,
+          iconSize:[24,24], iconAnchor:[12,12]
+        });
+        L.marker(ll,{icon}).addTo(mapLayers).bindPopup(
+          `<b>${d.camion}</b> · ${d.camionero||""}<br>
+           Tramo: ${d.tramo||"—"}<br>
+           Nivel: ${d.nivel||"—"}<br>
+           Firme: ${tempTxt}${d.riesgoHielo?" ⚠ HIELO":""}<br>
+           Sal hoy: ${(d.salTn||0).toFixed(1)} Tn<br>
+           Última posición: ${d.ts?new Date(d.ts).toLocaleTimeString():"—"}`
+        );
+        if(d.tramo && !tramosMostrados[d.tramo]){
+          tramosMostrados[d.tramo] = true;
+          const iconT = L.divIcon({
+            className:"",
+            html:`<div style="background:${nivelColor};color:${d.nivel==='negro'?'#fff':'#111'};border-radius:6px;padding:2px 6px;font-weight:700;font-size:.7rem;opacity:.9">Tramo ${d.tramo}</div>`,
+            iconSize:[0,0], iconAnchor:[0,0]
+          });
+          L.marker([d.lat + 0.002, d.lon + 0.002],{icon:iconT}).addTo(mapLayers);
+        }
+      });
+      if(latlngs.length>0 && firstFit){ map.fitBounds(L.latLngBounds(latlngs).pad(0.3)); firstFit = false; }
     }
 
     // ============ ARRANQUE ============
@@ -476,8 +717,17 @@
     }
     window.onload = ()=>{
       actualizarEstadoRed();
+      initMap();
       window.addEventListener("online", ()=>{ actualizarEstadoRed(); consultarTodo(); });
       window.addEventListener("offline", actualizarEstadoRed);
+      document.getElementById("toggleViewBtn").onclick = toggleMapa;
+      document.getElementById("consolaFab").onclick = toggleConsola;
+      document.getElementById("msgFab").onclick = ()=> abrirModalMensaje(null);
+      document.getElementById("msgCancelBtn").onclick = cerrarModalMensaje;
+      document.getElementById("msgSendBtn").onclick = enviarMensaje;
+      document.getElementById("msgModal").addEventListener("click",(e)=>{ if(e.target.id === "msgModal") cerrarModalMensaje(); });
+      document.getElementById("consolaRefreshBtn").onclick = ()=>{ consultarTodo(); };
+      document.getElementById("consolaClearBtn").onclick = ()=>{ debugLines = []; document.getElementById("debugBox").textContent = ""; };
       iniciarPinGate();
     };
   </script>
