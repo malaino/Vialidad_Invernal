@@ -210,61 +210,102 @@
       supLayers = L.layerGroup().addTo(supMap);
     }
 
-    // ============ CONSULTA INFLUX ============
+    // ============ CONSULTA INFLUX (una query por kind) ============
     async function consultarSupervisor(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}")
-          |> range(start: -12h)
-          |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and
-            (r.kind=="temperatura" or r.kind=="carga_sal" or r.kind=="nivel_tramo" or r.kind=="tramo" or r.kind=="problema" or r.kind=="silo_estado"))
-          |> group(columns:["camion","kind"])
-          |> last()`;
-        const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
-          method:"POST",
-          headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
-          body: flux
-        });
-        if(!res.ok){ console.warn("Error supervisor:", res.status); return; }
-        const csv = await res.text();
-        parsearSupervisorCsv(csv);
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> group(columns:["camion"]) |> last()`, "temperatura");
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal") |> group(columns:["camion"]) |> last()`, "carga_sal");
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="nivel_tramo") |> group(columns:["camion"]) |> last()`, "nivel_tramo");
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="tramo") |> group(columns:["camion"]) |> last()`, "tramo");
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="problema") |> group(columns:["camion"]) |> last()`, "problema");
+        await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="silo_estado") |> group(columns:["camion"]) |> last()`, "silo_estado");
         await cargarSalPorCamionHoy();
         await consultarMensajesYacks();
         renderSupervisor();
       }catch(err){ console.warn("Error consulta:", err); }
     }
 
-    function parsearSupervisorCsv(csv){
-      const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      const header = lines[0].split(",");
-      const idx = { camion:header.indexOf("camion"), kind:header.indexOf("kind"), field:header.indexOf("_field"), valor:header.indexOf("_value"), time:header.indexOf("_time"), silo:header.indexOf("silo"), nivel:header.indexOf("nivel"), tramo:header.indexOf("tramo"), camionero:header.indexOf("camionero") };
-      if(idx.camion<0 || idx.kind<0 || idx.valor<0) return;
-      const datos = {};
-      for(let i=1;i<lines.length;i++){
-        const cols = lines[i].split(",");
-        if(cols.length <= Math.max(idx.camion, idx.kind, idx.valor)) continue;
-        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
-        const kind   = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
-        const field  = idx.field>=0 ? cols[idx.field] : "";
-        const valor  = cols[idx.valor]?.replace(/^"|"$/g,"") || "";
-        const timeStr = idx.time>=0 ? cols[idx.time] : "";
-        const silo   = idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "";
-        const nivel  = idx.nivel>=0 ? (cols[idx.nivel]?.replace(/^"|"$/g,"") || "") : "";
-        const tramo  = idx.tramo>=0 ? (cols[idx.tramo]?.replace(/^"|"$/g,"") || "") : "";
-        const camionero = idx.camionero>=0 ? (cols[idx.camionero]?.replace(/^"|"$/g,"") || "") : "";
-        if(!camion) continue;
-        const ts = timeStr ? new Date(timeStr).getTime() : Date.now();
-        if(!datos[camion]) datos[camion] = {camion, camionero:""};
-        const d = datos[camion];
-        if(kind === "temperatura"){ if(field === "lat") d.lat = parseFloat(valor); if(field === "lon") d.lon = parseFloat(valor); d.ts = Math.max(d.ts||0, ts); }
-        else if(kind === "carga_sal"){ d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts); if(silo) d.ultimaCargaSilo = silo; }
-        else if(kind === "nivel_tramo"){ d.nivel = nivel || valor; }
-        else if(kind === "tramo"){ d.tramo = tramo || valor; }
-        else if(kind === "problema"){ d.problema = (valor === "1" || valor === "true"); }
-        else if(kind === "silo_estado"){ d.siloEstado = valor; if(silo) d.siloEstadoSilo = silo; }
-        if(camionero) d.camionero = camionero;
+    async function querySimple(flux, kind){
+      const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
+        method:"POST",
+        headers:{
+          "Authorization":`Token ${INFLUX_TOKEN}`,
+          "Content-Type":"application/vnd.flux",
+          "Accept":"application/csv"
+        },
+        body: flux
+      });
+      if(!res.ok){
+        const errTxt = await res.text();
+        console.error(`Query ${kind} → ${res.status}:`, errTxt);
+        return;
       }
-      supData = datos;
+      const csv = await res.text();
+      parsearSimpleCsv(csv, kind);
+    }
+
+    function parsearSimpleCsv(csv, kind){
+      const lines = csv.split("\n").filter(l=>l.trim().length>0);
+      if(lines.length < 2) return;
+      let idx = null;
+      const filas = [];
+      for(let i=0;i<lines.length;i++){
+        const line = lines[i];
+        if(line.startsWith("#")) continue;
+        if(line.startsWith(",")){
+          const header = line.split(",");
+          idx = {
+            camion: header.indexOf("camion"),
+            field:  header.indexOf("_field"),
+            valor:  header.indexOf("_value"),
+            time:   header.indexOf("_time"),
+            silo:   header.indexOf("silo"),
+            nivel:  header.indexOf("nivel"),
+            tramo:  header.indexOf("tramo"),
+            camionero: header.indexOf("camionero")
+          };
+          continue;
+        }
+        if(!idx || idx.camion<0 || idx.valor<0) continue;
+        const cols = line.split(",");
+        if(cols.length <= Math.max(idx.camion, idx.valor)) continue;
+        const camion = cols[idx.camion]?.replace(/^"|"$/g,"") || "";
+        if(!camion) continue;
+        filas.push({
+          camion,
+          field:  idx.field>=0 ? cols[idx.field] : "",
+          valor:  cols[idx.valor]?.replace(/^"|"$/g,"") || "",
+          timeStr: idx.time>=0 ? cols[idx.time] : "",
+          silo:   idx.silo>=0 ? (cols[idx.silo]?.replace(/^"|"$/g,"") || "") : "",
+          nivel:  idx.nivel>=0 ? (cols[idx.nivel]?.replace(/^"|"$/g,"") || "") : "",
+          tramo:  idx.tramo>=0 ? (cols[idx.tramo]?.replace(/^"|"$/g,"") || "") : "",
+          camionero: idx.camionero>=0 ? (cols[idx.camionero]?.replace(/^"|"$/g,"") || "") : ""
+        });
+      }
+      filas.forEach(f=>{
+        if(!supData[f.camion]) supData[f.camion] = {camion:f.camion, camionero:""};
+        const d = supData[f.camion];
+        const ts = f.timeStr ? new Date(f.timeStr).getTime() : Date.now();
+        if(f.camionero) d.camionero = f.camionero;
+        if(kind === "temperatura"){
+          if(f.field === "lat") d.lat = parseFloat(f.valor);
+          if(f.field === "lon") d.lon = parseFloat(f.valor);
+          d.ts = Math.max(d.ts||0, ts);
+        }else if(kind === "carga_sal"){
+          d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts);
+          if(f.silo) d.ultimaCargaSilo = f.silo;
+        }else if(kind === "nivel_tramo"){
+          d.nivel = f.nivel || f.valor;
+        }else if(kind === "tramo"){
+          d.tramo = f.tramo || f.valor;
+        }else if(kind === "problema"){
+          d.problema = (f.valor === "1" || f.valor === "true");
+        }else if(kind === "silo_estado"){
+          d.siloEstado = f.valor;
+          if(f.silo) d.siloEstadoSilo = f.silo;
+        }
+      });
     }
 
     async function cargarSalPorCamionHoy(){
@@ -283,12 +324,18 @@
         if(!res.ok) return;
         const csv = await res.text();
         const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-        const header = lines[0].split(",");
-        const iCam = header.indexOf("camion"); const iVal = header.indexOf("_value");
-        if(iCam<0 || iVal<0) return;
+        let iCam = -1, iVal = -1;
         const total = {};
-        for(let i=1;i<lines.length;i++){
-          const cols = lines[i].split(",");
+        for(let i=0;i<lines.length;i++){
+          const line = lines[i];
+          if(line.startsWith("#")) continue;
+          if(line.startsWith(",")){
+            const h = line.split(",");
+            iCam = h.indexOf("camion"); iVal = h.indexOf("_value");
+            continue;
+          }
+          if(iCam<0 || iVal<0) continue;
+          const cols = line.split(",");
           if(cols.length <= Math.max(iCam,iVal)) continue;
           const cam = cols[iCam]?.replace(/^"|"$/g,"") || "";
           const frac = cols[iVal]?.replace(/^"|"$/g,"") || "";
@@ -313,19 +360,25 @@
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
           body: flux
         });
-        if(!res.ok) return;
+        if(!res.ok){ const e = await res.text(); console.error("Mensajes →", res.status, e); return; }
         const csv = await res.text();
         parsearMensajesCsv(csv);
       }catch{}
     }
     function parsearMensajesCsv(csv){
       const lines = csv.split("\n").filter(l=>l.trim().length>0); if(lines.length < 2) return;
-      const header = lines[0].split(",");
-      const idx = { destino:header.indexOf("destino"), kind:header.indexOf("kind"), field:header.indexOf("_field"), valor:header.indexOf("_value"), time:header.indexOf("_time") };
-      if(idx.destino<0 || idx.kind<0 || idx.valor<0) return;
+      let idx = null;
       const mensajes = {}; const acks = new Set();
-      for(let i=1;i<lines.length;i++){
-        const cols = lines[i].split(",");
+      for(let i=0;i<lines.length;i++){
+        const line = lines[i];
+        if(line.startsWith("#")) continue;
+        if(line.startsWith(",")){
+          const h = line.split(",");
+          idx = { destino:h.indexOf("destino"), kind:h.indexOf("kind"), field:h.indexOf("_field"), valor:h.indexOf("_value"), time:h.indexOf("_time") };
+          continue;
+        }
+        if(!idx || idx.destino<0 || idx.kind<0 || idx.valor<0) continue;
+        const cols = line.split(",");
         if(cols.length <= Math.max(idx.destino, idx.kind, idx.valor)) continue;
         const destino = cols[idx.destino]?.replace(/^"|"$/g,"") || "";
         const kind = cols[idx.kind]?.replace(/^"|"$/g,"") || "";
@@ -434,7 +487,7 @@
 
       const latlngs = [];
       entradas.forEach(d=>{
-        if(d.lat===undefined || d.lon===undefined) return;
+        if(d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
         const ll = [d.lat, d.lon]; latlngs.push(ll);
         const color = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
         const icon = L.divIcon({
@@ -447,7 +500,7 @@
 
       const tramosMostrados = {};
       entradas.forEach(d=>{
-        if(!d.tramo || !d.lat || !d.lon) return;
+        if(!d.tramo || d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
         if(tramosMostrados[d.tramo]) return;
         tramosMostrados[d.tramo] = true;
         const color = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
@@ -469,7 +522,7 @@
       catch(err){ toast("Pantalla completa no disponible", "#ff9500"); }
     }
     function centrar(){
-      const entradas = Object.values(supData).filter(d=> d.lat!==undefined && d.lon!==undefined);
+      const entradas = Object.values(supData).filter(d=> d.lat!==undefined && d.lon!==undefined && !isNaN(d.lat) && !isNaN(d.lon));
       if(entradas.length===0){ toast("No hay posiciones", "#888"); return; }
       const latlngs = entradas.map(d=>[d.lat,d.lon]);
       supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false;
