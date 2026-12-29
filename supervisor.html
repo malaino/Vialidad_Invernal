@@ -284,6 +284,7 @@
       renderTodo();
     }
 
+    // silo_estado + problema: la query que ya funciona en los camiones
     async function consultarSilosYProblemas(){
       if(!navigator.onLine) return;
       try{
@@ -325,10 +326,11 @@
       logDebug(`  ${filas} filas procesadas`);
     }
 
+    // nivel_tramo: Field real = "nivel"
     async function consultarNivelTramo(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="nivel_tramo") |> filter(fn:(r)=> r._field=="nivel") |> group(columns:["camion","kind"]) |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -24h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="nivel_tramo" and r._field=="nivel") |> group(columns:["camion"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
@@ -340,10 +342,12 @@
         parsearGenerico(csv, "nivel");
       }catch(err){ logDebug(`nivel excepción: ${err.message}`); }
     }
+
+    // tramo: Field real = "tramo"
     async function consultarTramo(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="tramo") |> filter(fn:(r)=> r._field=="tramo") |> group(columns:["camion","kind"]) |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -24h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="tramo" and r._field=="tramo") |> group(columns:["camion"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
@@ -355,10 +359,12 @@
         parsearGenerico(csv, "tramo");
       }catch(err){ logDebug(`tramo excepción: ${err.message}`); }
     }
+
+    // temperatura: agrupar por _field para que last() devuelva todos los fields
     async function consultarTemperatura(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> filter(fn:(r)=> r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo" or r._field=="gpsAccuracy" or r._field=="tempAmbienteIR") |> group(columns:["camion","kind"]) |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -24h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="temperatura") |> filter(fn:(r)=> r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo" or r._field=="gpsAccuracy" or r._field=="tempAmbienteIR") |> group(columns:["camion","_field"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
@@ -370,10 +376,12 @@
         parsearGenerico(csv, "temperatura");
       }catch(err){ logDebug(`temp excepción: ${err.message}`); }
     }
+
+    // carga_sal: Field real = "fraccion"
     async function consultarCargaSal(){
       if(!navigator.onLine) return;
       try{
-        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal") |> filter(fn:(r)=> r._field=="fraccion") |> group(columns:["camion","kind"]) |> last()`;
+        const flux = `from(bucket:"${INFLUX_BUCKET}") |> range(start: -24h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="carga_sal" and r._field=="fraccion") |> group(columns:["camion"]) |> last()`;
         const res = await fetch(`${INFLUX_URL}/api/v2/query?org=${INFLUX_ORG}`,{
           method:"POST",
           headers:{"Authorization":`Token ${INFLUX_TOKEN}`,"Content-Type":"application/vnd.flux","Accept":"application/csv"},
