@@ -12,42 +12,95 @@
     body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg-color);color:var(--text-main);height:100vh;overflow:hidden}
 
     .navbar{position:absolute;top:0;left:0;right:0;height:60px;background:rgba(30,30,30,.9);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:1000;border-bottom:1px solid #333}
-    .navbar h1{font-size:1.2rem;font-weight:600;margin:0}
+    .navbar h1{font-size:1.1rem;font-weight:600;margin:0}
     .status-container{display:flex;gap:15px;align-items:center}
     .status-dot{width:12px;height:12px;border-radius:50%;background:#555;display:inline-block;margin-right:5px;transition:background .3s}
     .status-dot.online{background:var(--success)}
     .status-dot.offline{background:var(--warning)}
     .status-text{font-size:.8rem;color:var(--text-muted)}
 
-    #map{position:absolute;top:60px;bottom:0;left:0;right:0;z-index:1}
+    /* ===== Vista principal: tramos ===== */
+    #tramosView{
+      position:absolute;top:60px;bottom:0;left:0;right:0;overflow-y:auto;
+      padding:16px 16px 100px;z-index:5;
+    }
+    .tramo-section{
+      background:#161618;border:1px solid #2c2c2e;border-radius:16px;
+      margin-bottom:16px;overflow:hidden;
+    }
+    .tramo-header{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:12px 16px;background:#1f1f22;border-bottom:1px solid #2c2c2e;
+    }
+    .tramo-header .tramo-nombre{font-size:1.15rem;font-weight:800;color:#fff}
+    .tramo-header .tramo-count{font-size:.75rem;color:var(--text-muted)}
+    .tramo-body{padding:12px 16px;display:flex;flex-direction:column;gap:10px}
 
-    #supCards{position:absolute;top:70px;left:0;right:0;z-index:10;display:flex;gap:8px;padding:10px;overflow-x:auto;pointer-events:none}
-    #supCards::-webkit-scrollbar{display:none}
-    .sup-card{pointer-events:auto;background:rgba(28,28,30,.92);backdrop-filter:blur(8px);border:1px solid #333;border-radius:12px;padding:10px 12px;min-width:220px;font-size:.8rem;color:#ddd;flex-shrink:0}
-    .sup-card .sc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-    .sup-card .sc-camion{font-size:1.1rem;font-weight:800;color:#fff}
-    .sup-card .sc-nivel{width:14px;height:14px;border-radius:50%;border:2px solid #555}
-    .sup-card .sc-nivel[data-n="amarillo"]{background:#ffd60a;border-color:#ffd60a}
-    .sup-card .sc-nivel[data-n="naranja"]{background:#ff9500;border-color:#ff9500}
-    .sup-card .sc-nivel[data-n="rojo"]{background:#ff3b30;border-color:#ff3b30}
-    .sup-card .sc-nivel[data-n="negro"]{background:#000;border-color:#666}
-    .sup-card .sc-row{display:flex;justify-content:space-between;margin:2px 0;color:#aaa}
-    .sup-card .sc-row b{color:#fff;font-weight:600}
-    .sup-card .sc-estado{margin-top:6px;padding:4px 8px;border-radius:6px;text-align:center;font-weight:700;font-size:.72rem}
-    .sup-card .sc-estado.cargando{background:rgba(255,235,150,.2);color:#ffe680}
-    .sup-card .sc-estado.saliendo{background:rgba(200,200,200,.18);color:#c8c8c8}
-    .sup-card .sc-estado.problema{background:rgba(255,59,48,.2);color:#ff6b60}
-    .sup-card .sc-estado.normal{background:rgba(52,199,89,.15);color:#34c759}
-    .sup-card .sc-msg-btn{margin-top:8px;width:100%;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:6px 10px;font-size:.75rem;font-weight:700;cursor:pointer}
-    .sup-card .sc-msg-btn:active{opacity:.6}
-    .sup-card .sc-msg-activo{margin-top:8px;background:rgba(0,122,255,.15);border:1px solid var(--primary);color:#8fd0ff;border-radius:8px;padding:6px 10px;font-size:.72rem;text-align:center}
-    .sup-card .sc-msg-activo.ack{background:rgba(52,199,89,.15);border-color:var(--success);color:#34c759}
-    .sup-card .sc-msg-activo .msg-flechita{font-size:1rem}
+    .camion-card{
+      background:#1c1c1e;border:1px solid #333;border-left:6px solid #888;
+      border-radius:12px;padding:10px 12px;
+    }
+    .camion-card .cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .camion-card .cc-camion{font-size:1.15rem;font-weight:800;color:#fff}
+    .camion-card .cc-camion small{font-size:.75rem;color:var(--text-muted);font-weight:600;margin-left:6px}
+    .camion-card .cc-nivel{
+      width:16px;height:16px;border-radius:50%;border:2px solid #555;
+    }
+    .camion-card .cc-nivel[data-n="amarillo"]{background:#ffd60a;border-color:#ffd60a}
+    .camion-card .cc-nivel[data-n="naranja"]{background:#ff9500;border-color:#ff9500}
+    .camion-card .cc-nivel[data-n="rojo"]{background:#ff3b30;border-color:#ff3b30}
+    .camion-card .cc-nivel[data-n="negro"]{background:#000;border-color:#666}
 
-    #supToolbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:10px}
-    #supToolbar .sup-btn{background:rgba(40,40,40,.9);backdrop-filter:blur(8px);color:#ddd;border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:10px 18px;font-size:.85rem;font-weight:600;cursor:pointer}
+    .camion-card .cc-row{display:flex;justify-content:space-between;font-size:.82rem;color:#aaa;margin:2px 0}
+    .camion-card .cc-row b{color:#fff;font-weight:600}
+    .camion-card .cc-estado{
+      margin-top:8px;padding:5px 10px;border-radius:6px;text-align:center;
+      font-weight:700;font-size:.75rem;
+    }
+    .camion-card .cc-estado.normal{background:rgba(52,199,89,.15);color:#34c759}
+    .camion-card .cc-estado.cargando{background:rgba(255,235,150,.2);color:#ffe680}
+    .camion-card .cc-estado.saliendo{background:rgba(200,200,200,.18);color:#c8c8c8}
+    .camion-card .cc-estado.problema{background:rgba(255,59,48,.2);color:#ff6b60}
+    .camion-card .cc-msg-btn{
+      margin-top:8px;width:100%;background:none;border:1px solid var(--primary);
+      color:var(--primary);border-radius:8px;padding:7px 10px;font-size:.78rem;
+      font-weight:700;cursor:pointer;
+    }
+    .camion-card .cc-msg-btn:active{opacity:.6}
+    .camion-card .cc-msg-activo{
+      margin-top:8px;background:rgba(0,122,255,.15);border:1px solid var(--primary);
+      color:#8fd0ff;border-radius:8px;padding:6px 10px;font-size:.72rem;text-align:center;
+    }
+    .camion-card .cc-msg-activo.ack{
+      background:rgba(52,199,89,.15);border-color:var(--success);color:#34c759;
+    }
+    .camion-card .cc-msg-activo .msg-flechita{font-size:1rem}
+
+    .tramo-vacio{
+      text-align:center;color:#666;font-size:.8rem;padding:14px;
+    }
+
+    /* ===== Vista mapa ===== */
+    #mapView{
+      position:absolute;top:60px;bottom:0;left:0;right:0;z-index:6;display:none;
+    }
+    #mapView.open{display:block}
+    #map{width:100%;height:100%}
+
+    /* ===== Toolbar inferior ===== */
+    #supToolbar{
+      position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:20;
+      display:flex;gap:10px;
+    }
+    #supToolbar .sup-btn{
+      background:rgba(40,40,40,.9);backdrop-filter:blur(8px);color:#ddd;
+      border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:12px 20px;
+      font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap;
+    }
     #supToolbar .sup-btn:active{transform:scale(.95);background:rgba(60,60,60,.9)}
+    #supToolbar .sup-btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
 
+    /* ===== Modal mensaje ===== */
     #msgModal{position:fixed;inset:0;z-index:4500;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px}
     #msgModal.open{display:flex}
     #msgModal .modal-card{background:#1c1c1e;border:1px solid #333;border-radius:18px;width:100%;max-width:520px;padding:24px}
@@ -59,6 +112,7 @@
     #msgModal .modal-actions .btn-cancel{background:#444;color:#fff}
     #msgModal .modal-actions .btn-send{background:var(--primary);color:#fff}
 
+    /* ===== PIN ===== */
     #pinGate{position:fixed;inset:0;z-index:9999;background:#0e0e10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
     #pinGate.hidden{display:none}
     #pinGate .pin-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;text-align:center}
@@ -103,12 +157,13 @@
     </div>
   </div>
 
-  <div id="map"></div>
-  <div id="supCards"></div>
+  <div id="tramosView"></div>
+
+  <div id="mapView"><div id="map"></div></div>
+
   <div id="supToolbar">
-    <button class="sup-btn" id="supRefreshBtn">↻ Actualizar</button>
-    <button class="sup-btn" id="supFullBtn">⛶ Pantalla completa</button>
-    <button class="sup-btn" id="supFitBtn">⌖ Centrar</button>
+    <button class="sup-btn primary" id="toggleMapBtn">🗺 Ver mapa</button>
+    <button class="sup-btn" id="supRefreshBtn">↻</button>
   </div>
 
   <div id="msgModal">
@@ -135,6 +190,7 @@
     const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
     const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
     const NIVEL_COLOR = { amarillo:"#ffd60a", naranja:"#ff9500", rojo:"#ff3b30", negro:"#000000", ninguno:"#888888" };
+    const TRAMOS = ["264-268","268-274","274-278","274-299"];
     const POLL_MS = 10000;
     const PIN_ACCESO = "3311";
     const PIN_LEN = 4;
@@ -147,6 +203,7 @@
     let supFirstFit = true;
     let mensajesPorCamion = {};
     let msgCamionSel = null;
+    let isMapView = false;
 
     // ============ UTILS ============
     function haceTexto(ms){
@@ -209,6 +266,22 @@
       L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/jpeg',{ maxZoom:19, attribution:'&copy; <a href="https://www.ign.es/">IGN España</a>' }).addTo(supMap);
       supLayers = L.layerGroup().addTo(supMap);
     }
+    function toggleMapView(){
+      isMapView = !isMapView;
+      const mapView = document.getElementById("mapView");
+      const tramosView = document.getElementById("tramosView");
+      const btn = document.getElementById("toggleMapBtn");
+      if(isMapView){
+        mapView.classList.add("open");
+        tramosView.style.display = "none";
+        btn.textContent = "📋 Ver tramos";
+        setTimeout(()=>{ supMap.invalidateSize(); renderMapa(); }, 200);
+      }else{
+        mapView.classList.remove("open");
+        tramosView.style.display = "block";
+        btn.textContent = "🗺 Ver mapa";
+      }
+    }
 
     // ============ CONSULTA INFLUX (una query por kind) ============
     async function consultarSupervisor(){
@@ -222,7 +295,8 @@
         await querySimple(`from(bucket:"${INFLUX_BUCKET}") |> range(start: -12h) |> filter(fn:(r)=> r._measurement=="${MEASUREMENT}" and r.kind=="silo_estado") |> group(columns:["camion"]) |> last()`, "silo_estado");
         await cargarSalPorCamionHoy();
         await consultarMensajesYacks();
-        renderSupervisor();
+        renderTramos();
+        if(isMapView) renderMapa();
       }catch(err){ console.warn("Error consulta:", err); }
     }
 
@@ -291,6 +365,8 @@
         if(kind === "temperatura"){
           if(f.field === "lat") d.lat = parseFloat(f.valor);
           if(f.field === "lon") d.lon = parseFloat(f.valor);
+          if(f.field === "tempSuperficieIR") d.tObj = parseFloat(f.valor);
+          if(f.field === "riesgoHielo") d.riesgoHielo = (f.valor === "1" || f.valor === "true");
           d.ts = Math.max(d.ts||0, ts);
         }else if(kind === "carga_sal"){
           d.ultimaCargaTs = Math.max(d.ultimaCargaTs||0, ts);
@@ -438,94 +514,125 @@
       }catch{ return false; }
     }
 
-    // ============ RENDER ============
-    function renderSupervisor(){
-      const cards = document.getElementById("supCards");
+    // ============ RENDER TRAMOS ============
+    function renderTramos(){
+      const cont = document.getElementById("tramosView");
       const ahora = Date.now();
       const entradas = Object.values(supData).filter(d=> d.camion);
-      entradas.sort((a,b)=> a.camion.localeCompare(b.camion));
+      // Agrupar por tramo
+      const porTramo = {};
+      TRAMOS.forEach(t=> porTramo[t] = []);
+      entradas.forEach(d=>{
+        const t = d.tramo || "sin_tramo";
+        if(!porTramo[t]) porTramo[t] = [];
+        porTramo[t].push(d);
+      });
 
-      cards.innerHTML = entradas.map(d=>{
-        const nivel = d.nivel || "ninguno";
-        let estado = "normal", estadoTxt = "Normal";
-        if(d.problema){ estado = "problema"; estadoTxt = "⚠ Problema"; }
-        else if(d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
-        else if(d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
+      let html = "";
+      const ordenTramos = [...TRAMOS, "sin_tramo"];
+      ordenTramos.forEach(tramoKey=>{
+        const lista = porTramo[tramoKey] || [];
+        if(tramoKey === "sin_tramo" && lista.length === 0) return; // no mostrar sección vacía si no hay camiones sin tramo
+        const titulo = tramoKey === "sin_tramo" ? "Sin tramo asignado" : `Tramo ${tramoKey}`;
+        html += `<div class="tramo-section">
+          <div class="tramo-header">
+            <span class="tramo-nombre">${titulo}</span>
+            <span class="tramo-count">${lista.length} camión${lista.length!==1?"es":""}</span>
+          </div>
+          <div class="tramo-body">`;
+        if(lista.length === 0){
+          html += `<div class="tramo-vacio">Sin camiones en este tramo</div>`;
+        }else{
+          lista.sort((a,b)=> a.camion.localeCompare(b.camion));
+          lista.forEach(d=>{
+            const nivel = d.nivel || "ninguno";
+            const nivelColor = NIVEL_COLOR[nivel] || "#888";
+            let estado = "normal", estadoTxt = "Normal";
+            if(d.problema){ estado = "problema"; estadoTxt = "⚠ Avería"; }
+            else if(d.siloEstado === "cargando"){ estado = "cargando"; estadoTxt = `Cargando en ${d.siloEstadoSilo||"silo"}`; }
+            else if(d.siloEstado === "saliendo"){ estado = "saliendo"; estadoTxt = `Saliendo de ${d.siloEstadoSilo||"silo"}`; }
 
-        const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
-        const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
-        const hacePos = d.ts ? haceTexto(ahora - d.ts) : "—";
+            const sal = (d.salTn !== undefined) ? d.salTn.toFixed(1) : "0.0";
+            const haceCarga = d.ultimaCargaTs ? haceTexto(ahora - d.ultimaCargaTs) : "—";
+            const horaCarga = d.ultimaCargaTs ? new Date(d.ultimaCargaTs).toLocaleTimeString() : "—";
 
-        const msgs = (mensajesPorCamion[d.camion] || []);
-        let bloqueMsg = "";
-        if(msgs.length > 0){
-          const ult = msgs[msgs.length-1];
-          if(ult.ack){
-            bloqueMsg = `<div class="sc-msg-activo ack"><span class="msg-flechita">👍</span> "${(ult.texto||"").slice(0,60)}"</div>`;
-          }else{
-            bloqueMsg = `<div class="sc-msg-activo">📨 "${(ult.texto||"").slice(0,60)}" · pendiente</div>`;
-          }
+            const msgs = (mensajesPorCamion[d.camion] || []);
+            let bloqueMsg = "";
+            if(msgs.length > 0){
+              const ult = msgs[msgs.length-1];
+              if(ult.ack){
+                bloqueMsg = `<div class="cc-msg-activo ack"><span class="msg-flechita">👍</span> "${(ult.texto||"").slice(0,60)}"</div>`;
+              }else{
+                bloqueMsg = `<div class="cc-msg-activo">📨 "${(ult.texto||"").slice(0,60)}" · pendiente</div>`;
+              }
+            }
+
+            html += `<div class="camion-card" style="border-left-color:${nivelColor}">
+              <div class="cc-head">
+                <span class="cc-camion">${d.camion}<small>${d.camionero||""}</small></span>
+                <span class="cc-nivel" data-n="${nivel}" title="${nivel}"></span>
+              </div>
+              <div class="cc-row"><span>Sal cargada hoy</span><b>${sal} Tn</b></div>
+              <div class="cc-row"><span>Última carga</span><b>${d.ultimaCargaSilo||"—"} · ${horaCarga}</b></div>
+              <div class="cc-row"><span>Hace</span><b>${haceCarga}</b></div>
+              <div class="cc-estado ${estado}">${estadoTxt}</div>
+              ${bloqueMsg}
+              <button class="cc-msg-btn" data-camion="${d.camion}">✎ Enviar mensaje</button>
+            </div>`;
+          });
         }
+        html += `</div></div>`;
+      });
 
-        return `<div class="sup-card">
-          <div class="sc-head"><span class="sc-camion">${d.camion}</span><span class="sc-nivel" data-n="${nivel}" title="${nivel}"></span></div>
-          <div class="sc-row"><span>Camionero</span><b>${d.camionero||"—"}</b></div>
-          <div class="sc-row"><span>Sal hoy</span><b>${sal} Tn</b></div>
-          <div class="sc-row"><span>Última carga</span><b>${d.ultimaCargaSilo||"—"} · ${haceCarga}</b></div>
-          <div class="sc-row"><span>Tramo</span><b>${d.tramo||"—"}</b></div>
-          <div class="sc-row"><span>Posición</span><b>${hacePos}</b></div>
-          <div class="sc-estado ${estado}">${estadoTxt}</div>
-          ${bloqueMsg}
-          <button class="sc-msg-btn" data-camion="${d.camion}">✎ Enviar mensaje</button>
-        </div>`;
-      }).join("");
+      cont.innerHTML = html;
+      cont.querySelectorAll(".cc-msg-btn").forEach(b=>{ b.onclick = ()=> abrirModalMensaje(b.dataset.camion); });
+    }
 
-      cards.querySelectorAll(".sc-msg-btn").forEach(b=>{ b.onclick = ()=> abrirModalMensaje(b.dataset.camion); });
-
+    // ============ RENDER MAPA ============
+    function renderMapa(){
       if(!supMap || !supLayers) return;
       supLayers.clearLayers();
-
+      const entradas = Object.values(supData).filter(d=> d.camion);
       const latlngs = [];
+      const tramosMostrados = {};
+
       entradas.forEach(d=>{
         if(d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
         const ll = [d.lat, d.lon]; latlngs.push(ll);
-        const color = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
+        const nivelColor = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
+        // Color del punto por temperatura del firme
+        let tempColor = "#888";
+        if(typeof d.tObj === "number"){
+          tempColor = d.tObj <= 3 ? "#00e5ff" : (d.tObj >= 30 ? "#ff3b30" : "#4caf50");
+        }
+        const tempTxt = (typeof d.tObj === "number") ? d.tObj.toFixed(1) + "°C" : "—";
         const icon = L.divIcon({
           className:"",
-          html:`<div style="background:${color};color:${d.nivel==='negro'?'#fff':'#111'};border:2px solid #fff;border-radius:8px;padding:4px 8px;font-weight:800;font-size:.8rem;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)">${d.camion}${d.tramo?' · '+d.tramo:''}</div>`,
-          iconSize:[0,0], iconAnchor:[0,0]
+          html:`<div style="width:22px;height:22px;border-radius:50%;background:${tempColor};border:4px solid ${nivelColor};box-shadow:0 2px 8px rgba(0,0,0,.6)"></div>`,
+          iconSize:[22,22], iconAnchor:[11,11]
         });
-        L.marker(ll,{icon}).addTo(supLayers).bindPopup(`<b>${d.camion}</b> · ${d.camionero||""}<br>Nivel: ${d.nivel||"—"}<br>Tramo: ${d.tramo||"—"}<br>Sal hoy: ${(d.salTn||0).toFixed(1)} Tn<br>Última posición: ${d.ts?new Date(d.ts).toLocaleTimeString():"—"}`);
-      });
+        L.marker(ll,{icon}).addTo(supLayers).bindPopup(
+          `<b>${d.camion}</b> · ${d.camionero||""}<br>
+           Tramo: ${d.tramo||"—"}<br>
+           Nivel: ${d.nivel||"—"}<br>
+           Firme: ${tempTxt}${d.riesgoHielo?" ⚠ HIELO":""}<br>
+           Sal hoy: ${(d.salTn||0).toFixed(1)} Tn<br>
+           Última posición: ${d.ts?new Date(d.ts).toLocaleTimeString():"—"}`
+        );
 
-      const tramosMostrados = {};
-      entradas.forEach(d=>{
-        if(!d.tramo || d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon)) return;
-        if(tramosMostrados[d.tramo]) return;
-        tramosMostrados[d.tramo] = true;
-        const color = NIVEL_COLOR[d.nivel || "ninguno"] || "#888";
-        const icon = L.divIcon({
-          className:"",
-          html:`<div style="background:${color};color:${d.nivel==='negro'?'#fff':'#111'};border-radius:6px;padding:2px 6px;font-weight:700;font-size:.7rem;opacity:.85">Tramo ${d.tramo}</div>`,
-          iconSize:[0,0], iconAnchor:[0,0]
-        });
-        L.marker([d.lat + 0.002, d.lon + 0.002],{icon}).addTo(supLayers);
+        // Etiqueta de tramo con color de nivel
+        if(d.tramo && !tramosMostrados[d.tramo]){
+          tramosMostrados[d.tramo] = true;
+          const iconT = L.divIcon({
+            className:"",
+            html:`<div style="background:${nivelColor};color:${d.nivel==='negro'?'#fff':'#111'};border-radius:6px;padding:2px 6px;font-weight:700;font-size:.7rem;opacity:.9">Tramo ${d.tramo}</div>`,
+            iconSize:[0,0], iconAnchor:[0,0]
+          });
+          L.marker([d.lat + 0.002, d.lon + 0.002],{icon:iconT}).addTo(supLayers);
+        }
       });
 
       if(latlngs.length>0 && supFirstFit){ supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false; }
-    }
-
-    // ============ CONTROLES ============
-    function toggleFullscreen(){
-      const el = document.documentElement;
-      try{ if(!document.fullscreenElement) el.requestFullscreen(); else document.exitFullscreen(); }
-      catch(err){ toast("Pantalla completa no disponible", "#ff9500"); }
-    }
-    function centrar(){
-      const entradas = Object.values(supData).filter(d=> d.lat!==undefined && d.lon!==undefined && !isNaN(d.lat) && !isNaN(d.lon));
-      if(entradas.length===0){ toast("No hay posiciones", "#888"); return; }
-      const latlngs = entradas.map(d=>[d.lat,d.lon]);
-      supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false;
     }
 
     // ============ ARRANQUE ============
@@ -537,9 +644,8 @@
     window.onload = ()=>{
       actualizarEstadoRed();
       initMap();
+      document.getElementById("toggleMapBtn").onclick = toggleMapView;
       document.getElementById("supRefreshBtn").onclick = ()=>{ supFirstFit = false; consultarSupervisor(); };
-      document.getElementById("supFullBtn").onclick = toggleFullscreen;
-      document.getElementById("supFitBtn").onclick = centrar;
       document.getElementById("msgCancelBtn").onclick = cerrarModalMensaje;
       document.getElementById("msgSendBtn").onclick = enviarMensaje;
       document.getElementById("msgModal").addEventListener("click",(e)=>{ if(e.target.id === "msgModal") cerrarModalMensaje(); });
