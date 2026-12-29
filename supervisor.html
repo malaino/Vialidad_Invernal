@@ -127,7 +127,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // ============ CONFIGURACIÓN ============
     const INFLUX_URL    = "https://us-east-1-1.aws.cloud2.influxdata.com";
     const INFLUX_TOKEN  = "TxN7Zxn-5QsCm0oX-k_IfEcOjLNcaY_ACW9-tIdrC4eDwCe4_mhdgKyOEXNB3CVuyFM3lgJID4E3BBqoisJ8HA==";
     const INFLUX_ORG    = "5110418fbbbcb95f";
@@ -149,7 +148,6 @@
     let mensajesPorCamion = {};
     let msgCamionSel = null;
 
-    // ============ UTILS ============
     function haceTexto(ms){
       if(ms < 60000) return "ahora";
       const min = Math.floor(ms/60000);
@@ -212,23 +210,15 @@
     }
 
     // ============ CONSULTA INFLUX: mismo patrón que los camiones ============
-    // Filtro por kind + filtro por _field + group(camion,kind) + last()
     async function consultarSupervisor(){
       if(!navigator.onLine) return;
       try{
-        // silo_estado (field: estado) — idéntico a como lo leen los camiones
         await queryCampo(`r.kind=="silo_estado"`, `r._field=="estado"`, "silo_estado");
-        // problema (field: problemaActivo) — idéntico a como lo leen los camiones
         await queryCampo(`r.kind=="problema"`, `r._field=="problemaActivo"`, "problema");
-        // nivel_tramo (field: nivel)
         await queryCampo(`r.kind=="nivel_tramo"`, `r._field=="nivel"`, "nivel_tramo");
-        // tramo (field: tramo)
         await queryCampo(`r.kind=="tramo"`, `r._field=="tramo"`, "tramo");
-        // carga_sal (field: fraccion)
         await queryCampo(`r.kind=="carga_sal"`, `r._field=="fraccion"`, "carga_sal");
-        // temperatura (varios fields)
         await queryCampo(`r.kind=="temperatura"`, `r._field=="lat" or r._field=="lon" or r._field=="tempSuperficieIR" or r._field=="riesgoHielo"`, "temperatura");
-
         await cargarSalPorCamionHoy();
         await consultarMensajesYacks();
         renderSupervisor();
@@ -260,7 +250,6 @@
       parsearCsvPlano(csv, kind);
     }
 
-    // Parser que maneja CSV de una o varias tablas (cabeceras repetidas)
     function parsearCsvPlano(csv, kind){
       const lines = csv.split("\n").filter(l=>l.trim().length>0);
       if(lines.length < 2) return;
@@ -534,6 +523,11 @@
           L.marker([d.lat + 0.002, d.lon + 0.002],{icon:iconT}).addTo(supLayers);
         }
       });
+
+      const sinPos = entradas.filter(d=> d.lat===undefined || d.lon===undefined || isNaN(d.lat) || isNaN(d.lon));
+      if(sinPos.length > 0){
+        console.log("Camiones sin posición:", sinPos.map(d=>d.camion).join(", "));
+      }
 
       if(latlngs.length>0 && supFirstFit){ supMap.fitBounds(L.latLngBounds(latlngs).pad(0.3)); supFirstFit = false; }
     }

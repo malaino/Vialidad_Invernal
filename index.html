@@ -38,12 +38,7 @@
     .ice-badge.show{display:inline-block;animation:pulse 1.6s infinite}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
-    #saltCounterFixed{
-      position:absolute;top:60px;left:0;right:0;z-index:900;
-      background:rgba(27,27,29,.92);backdrop-filter:blur(8px);
-      border-bottom:1px solid #2c2c2e;padding:10px 16px;
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-    }
+    #saltCounterFixed{position:absolute;top:60px;left:0;right:0;z-index:900;background:rgba(27,27,29,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c2e;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
     #saltCounterFixed .salt-total{font-size:1.6rem;font-weight:800;line-height:1;color:#fff;white-space:nowrap}
     #saltCounterFixed .salt-total small{font-size:.9rem;color:var(--text-muted);font-weight:600;margin-left:4px}
     #saltCounterFixed .edit-btn{background:none;border:1px solid #555;color:#aaa;border-radius:8px;padding:6px 12px;font-size:.75rem;cursor:pointer;white-space:nowrap}
@@ -139,14 +134,7 @@
     #pinGate .pin-key.del{color:var(--warning)}
     #pinGate .pin-error{color:var(--danger);font-size:.85rem;margin-top:16px;height:20px;text-align:center}
 
-    #msgBanner{
-      position:fixed;top:0;left:0;right:0;z-index:9500;
-      background:rgba(0,122,255,.95);color:#fff;padding:14px 18px;
-      display:none;align-items:center;justify-content:space-between;gap:12px;
-      font-weight:700;font-size:1rem;cursor:pointer;
-      animation:pulse 1s infinite;
-      box-shadow:0 4px 16px rgba(0,0,0,.5);
-    }
+    #msgBanner{position:fixed;top:0;left:0;right:0;z-index:9500;background:rgba(0,122,255,.95);color:#fff;padding:14px 18px;display:none;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:1rem;cursor:pointer;animation:pulse 1s infinite;box-shadow:0 4px 16px rgba(0,0,0,.5)}
     #msgBanner.show{display:flex}
     #msgBanner .msg-txt{flex:1}
     #msgBanner .msg-tap{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 12px;font-size:.8rem;font-weight:700;white-space:nowrap}
@@ -340,27 +328,19 @@
     const INFLUX_BUCKET = "Externo";
     const MEASUREMENT   = "VialidadInvernal";
     const STATION       = "VialidadInvernal";
-
     const SERVICE_UUID        = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-
     const PIN_ACCESO = "9911";
     const PIN_LEN = 4;
     let pinBuffer = "";
-
     const UMBRALES = { tObjHielo:0, tAmbHielo:2, tObjOff:0.5, tAmbOff:2.5 };
-
     const CAMIONES   = ["C1","C2","C3","C4","C5"];
     const CAMIONEROS = ["Julio","Iván","Eduardo","Leandro"];
     const SILOS      = ["Lavaler 1","Lavaler 2","Villoslada","Patero","Ausejo","Calahorra"];
-    const FRACCIONES = [
-      {key:"1/4", label:"1/4"},{key:"1/3", label:"1/3"},{key:"1/2", label:"1/2"},
-      {key:"2/3", label:"2/3"},{key:"3/4", label:"3/4"},{key:"1", label:"1 (lleno)"}
-    ];
+    const FRACCIONES = [{key:"1/4", label:"1/4"},{key:"1/3", label:"1/3"},{key:"1/2", label:"1/2"},{key:"2/3", label:"2/3"},{key:"3/4", label:"3/4"},{key:"1", label:"1 (lleno)"}];
     const CAPACIDAD_CAMION = { C1:6, C2:10, C3:10, C4:6, C5:6 };
     const FRACCION_VALOR = { "1/4":0.25, "1/3":1/3, "1/2":0.5, "2/3":2/3, "3/4":0.75, "1":1 };
     const TRAMOS = ["264-268","268-274","274-278","274-299"];
-
     const SILOS_GEO = [
       { nombre:"Lavaler 1",  lat:42.4596, lon:-2.4485 },
       { nombre:"Lavaler 2",  lat:42.4596, lon:-2.4485 },
@@ -369,15 +349,15 @@
       { nombre:"Ausejo",     lat:42.4596, lon:-2.4485 },
       { nombre:"Calahorra",  lat:42.4596, lon:-2.4485 }
     ];
-    const SILO_RADIO_M          = 60;
-    const SILO_PARADA_MS        = 5*60*1000;
-    const SILO_SALIENDO_MS      = 60*1000;
+    const SILO_RADIO_M = 60;
+    const SILO_PARADA_MS = 5*60*1000;
+    const SILO_SALIENDO_MS = 60*1000;
     const SILO_VELOCIDAD_MAX_KMH = 1;
     const SILO_DESPLAZAMIENTO_MAX_M = 20;
-    const SILO_REFRESCO_MS      = 30000;
-    const SILO_CADUCIDAD_MS     = 3*60*1000;
-    const SILO_POLL_MS          = 15000;
-    const PROBLEMA_REFRESCO_MS  = 30000;
+    const SILO_REFRESCO_MS = 30000;
+    const SILO_CADUCIDAD_MS = 3*60*1000;
+    const SILO_POLL_MS = 15000;
+    const PROBLEMA_REFRESCO_MS = 30000;
     const PROBLEMA_CADUCIDAD_MS = 3*60*1000;
 
     let device, characteristic;
@@ -461,9 +441,7 @@
     window.addEventListener("offline", actualizarEstadoRed);
 
     // ============ PIN ============
-    function actualizarPinDots(){
-      document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{ d.classList.toggle("filled", i < pinBuffer.length); });
-    }
+    function actualizarPinDots(){ document.querySelectorAll("#pinDots .pin-dot").forEach((d,i)=>{ d.classList.toggle("filled", i < pinBuffer.length); }); }
     function mostrarErrorPin(msg){ document.getElementById("pinError").textContent = msg || ""; }
     function resetPin(){ pinBuffer = ""; actualizarPinDots(); mostrarErrorPin(""); }
     function comprobarPin(){
@@ -732,17 +710,42 @@
       if(badge) badge.classList.toggle("show", riesgoHielo);
     }
 
-    // ============ CAPTURA TEMPERATURA ============
+    // ============ CAPTURA TEMPERATURA (con GPS robusto) ============
     async function capturarYGuardar(){
       if(tempObj === null || !jornada) return;
-      navigator.geolocation.getCurrentPosition(async (pos)=>{
-        const gps = pos.coords, now = new Date();
-        const registro = { kind:"temperatura", time:now.toISOString(), tObj:tempObj, tAmb:tempAmb, riesgoHielo:riesgoHielo?1:0, camion:jornada.camion, camionero:jornada.camionero, lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy };
-        lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now.getTime()};
-        await guardarRegistro(registro); await actualizarUIPendientes();
-        mapHistory.push(registro); actualizarMapaVisual();
-        log(`Captura guardada (${tempObj.toFixed(1)}°C)${riesgoHielo?" ⚠ HIELO":""}`);
-      }, (err)=>log("Error GPS: "+err.message), {enableHighAccuracy:true, timeout:4000});
+      const guardarCon = async (lat, lon, acc) => {
+        const now = new Date();
+        const registro = {
+          kind:"temperatura",
+          time: now.toISOString(),
+          tObj: tempObj, tAmb: tempAmb,
+          riesgoHielo: riesgoHielo ? 1 : 0,
+          camion: jornada.camion,
+          camionero: jornada.camionero,
+          lat: lat, lon: lon, acc: acc
+        };
+        await guardarRegistro(registro);
+        await actualizarUIPendientes();
+        mapHistory.push(registro);
+        actualizarMapaVisual();
+        log(`Captura guardada (${tempObj.toFixed(1)}°C)${riesgoHielo?" ⚠ HIELO":""}${lat!==null?"":" [sin GPS]"}`);
+      };
+      navigator.geolocation.getCurrentPosition(
+        (pos)=>{
+          const gps = pos.coords;
+          lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:Date.now()};
+          guardarCon(gps.latitude, gps.longitude, gps.accuracy);
+        },
+        (err)=>{
+          log("Error GPS: " + err.message);
+          if(lastKnownPos && (Date.now() - lastKnownPos.time < 5*60*1000)){
+            guardarCon(lastKnownPos.lat, lastKnownPos.lon, lastKnownPos.acc);
+          }else{
+            guardarCon(null, null, null);
+          }
+        },
+        {enableHighAccuracy:true, timeout:12000, maximumAge:5000}
+      );
     }
 
     // ============ GEOCERCA SILOS ============
@@ -765,7 +768,7 @@
         lastGpsSpeedKmh = speed;
         lastKnownPos = {lat:gps.latitude, lon:gps.longitude, acc:gps.accuracy, time:now};
         evaluarGeocerca(gps.latitude, gps.longitude, speed, now);
-      }, (err)=>{}, {enableHighAccuracy:true, maximumAge:2000, timeout:10000});
+      }, (err)=>{ log("watch GPS error: " + err.message); }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
     }
     function detenerGpsWatch(){ if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId=null; } }
     function evaluarGeocerca(lat, lon, speedKmh, now){
@@ -922,9 +925,7 @@
         if(field === "texto") encontrados[ts].texto = valor;
       }
       const confirmados = JSON.parse(localStorage.getItem("msgsConfirmados") || "[]");
-      mensajesPendientes = Object.values(encontrados)
-        .filter(m=> !confirmados.includes(m.msgId))
-        .sort((a,b)=> a.ts - b.ts);
+      mensajesPendientes = Object.values(encontrados).filter(m=> !confirmados.includes(m.msgId)).sort((a,b)=> a.ts - b.ts);
     }
     function renderMsgBanner(){
       const banner = document.getElementById("msgBanner");
@@ -983,7 +984,7 @@
     function actualizarMapaVisual(){
       if(!map || !mapLayersGroup) return;
       const limiteMs = Date.now() - (mapWindowMinutes*60*1000);
-      mapHistory = mapHistory.filter(p=> new Date(p.time).getTime() >= limiteMs);
+      mapHistory = mapHistory.filter(p=> new Date(p.time).getTime() >= limiteMs && p.lat!==null && p.lon!==null);
       mapLayersGroup.clearLayers();
       const latlngs = [];
       SILOS_GEO.forEach(s=>{
@@ -991,6 +992,7 @@
         L.circleMarker([s.lat,s.lon],{radius:5,color:"#ffcc00",fillColor:"#ffcc00",fillOpacity:1}).bindPopup(`<b>${s.nombre}</b>`).addTo(mapLayersGroup);
       });
       mapHistory.forEach(p=>{
+        if(p.lat===null || p.lon===null) return;
         const latlng=[p.lat,p.lon]; latlngs.push(latlng);
         const color = p.tObj<=3?'#00e5ff':(p.tObj>=30?'#ff3b30':'#4caf50');
         L.circleMarker(latlng,{radius:6,fillColor:color,color:"#fff",weight:1,opacity:1,fillOpacity:.8}).bindPopup(`<b>${p.tObj.toFixed(1)}°C</b><br>${new Date(p.time).toLocaleTimeString()}${p.riesgoHielo?"<br>⚠ RIESGO HIELO":""}`).addTo(mapLayersGroup);
@@ -1093,7 +1095,7 @@
       if(!selSilo || !selFrac || !jornada) return;
       const now = new Date();
       const registro = { kind:"carga_sal", time:now.toISOString(), silo:selSilo, fraccion:selFrac, camion:jornada.camion, camionero:jornada.camionero, lat:null, lon:null, acc:null };
-      navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:2500});
+      navigator.geolocation.getCurrentPosition((pos)=>{ registro.lat = pos.coords.latitude; registro.lon = pos.coords.longitude; registro.acc = pos.coords.accuracy; finalizarCargaSal(registro); }, ()=>{ finalizarCargaSal(registro); }, {enableHighAccuracy:true, timeout:8000, maximumAge:5000});
     };
     async function finalizarCargaSal(registro){
       await guardarRegistro(registro); await actualizarUIPendientes();
@@ -1167,7 +1169,6 @@
       const todos = await obtenerTodos();
       mapHistory = todos.filter(d=> !d.kind || d.kind==="temperatura");
       renderVisor(); actualizarMapaVisual(); await refrescarContadorSal(); renderBanners(); iniciarNivelTramo();
-
       document.getElementById("editSaltBtn").onclick = abrirModalEditarSal;
       document.getElementById("saltEditCloseBtn").onclick = cerrarModalEditarSal;
       document.getElementById("saltEditModal").addEventListener("click",(e)=>{ if(e.target.id === "saltEditModal") cerrarModalEditarSal(); });
@@ -1178,7 +1179,6 @@
       document.getElementById("tramoCloseBtn").onclick = cerrarModalTramo;
       document.getElementById("tramoModal").addEventListener("click",(e)=>{ if(e.target.id === "tramoModal") cerrarModalTramo(); });
       document.getElementById("msgBanner").onclick = confirmarMensaje;
-
       if(!jornada) abrirModalJornada();
       iniciarPollSilos();
       iniciarPollMensajes();
